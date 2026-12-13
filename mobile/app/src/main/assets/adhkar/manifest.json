@@ -1,0 +1,107 @@
+{
+  "version": "1.0.0",
+  "updated_at": "2026-12-13T11:04:52Z",
+  "sync_interval_minutes": 60,
+  "categories": [
+    {
+      "id": "morning",
+      "title_ar": "أذكار الصباح",
+      "title_en": "Morning Adhkar",
+      "icon": "wb_sunny",
+      "order": 1,
+      "file": "morning.json",
+      "sha256": "a5a816c2bd439f9d801fe1d38b36c29ce78f6458c4b962f0da31730c2c0d254b",
+      "items_count": 18
+    },
+    {
+      "id": "evening",
+      "title_ar": "أذكار المساء",
+      "title_en": "Evening Adhkar",
+      "icon": "nights_stay",
+      "order": 2,
+      "file": "evening.json",
+      "sha256": "7be8e7071e082170b3c96ea332ab50c4328aefb479b49e847ff2ce3a86150901",
+      "items_count": 16
+    },
+    {
+      "id": "after_prayer",
+      "title_ar": "أذكار بعد الصلاة",
+      "title_en": "After Prayer Adhkar",
+      "icon": "mosque",
+      "order": 3,
+      "file": "after_prayer.json",
+      "sha256": "33527aa2d178d78820bdf5d9c2621ec007ebc6aaa9cca1009330ab8eee92ba58",
+      "items_count": 10
+    },
+    {
+      "id": "sleep",
+      "title_ar": "أذكار النوم",
+      "title_en": "Sleep Adhkar",
+      "icon": "bedtime",
+      "order": 4,
+      "file": "sleep.json",
+      "sha256": "2b17284a00a374ea5d59421cb19d88b2c796047683897247eb87714a27529ede",
+      "items_count": 9
+    },
+    {
+      "id": "waking",
+      "title_ar": "أذكار الاستيقاظ",
+      "title_en": "Waking Up Adhkar",
+      "icon": "alarm",
+      "order": 5,
+      "file": "waking.json",
+      "sha256": "a1bb45269abfa63276e5fdcabce87067808d5b75b55e882f1ceec5b457d37860",
+      "items_count": 4
+    },
+    {
+      "id": "quranic_duas",
+      "title_ar": "الأدعية القرآنية",
+      "title_en": "Quranic Duas",
+      "icon": "menu_book",
+      "order": 6,
+      "file": "quranic_duas.json",
+      "sha256": "43d08997c1fee99db4a8a7c2e7a311b9c1178c239b0065532d4fb7813a8fd164",
+      "items_count": 12
+    },
+    {
+      "id": "prophetic_duas",
+      "title_ar": "جوامع الدعاء النبوي",
+      "title_en": "Prophetic Duas",
+      "icon": "auto_awesome",
+      "order": 7,
+      "file": "prophetic_duas.json",
+      "sha256": "ccdb991cb37614d1f058f1090faa548ca1d72acb17b37a5721a586fef00b023f",
+      "items_count": 10
+    },
+    {
+      "id": "tasbih",
+      "title_ar": "التسبيح والاستغفار والصلاة على النبي ﷺ",
+      "title_en": "Tasbih & Istighfar",
+      "icon": "flare",
+      "order": 8,
+      "file": "tasbih.json",
+      "sha256": "1fdff9af29195a984d046515388cb4ef43c85b3043d30f731563c6465a87989a",
+      "items_count": 8
+    },
+    {
+      "id": "ruqyah",
+      "title_ar": "الرقية الشرعية",
+      "title_en": "Ruqyah Shariah",
+      "icon": "shield",
+      "order": 9,
+      "file": "ruqyah.json",
+      "sha256": "9dbb81db409d8ffbb6e868945fa59a70ed18a1fe7f30132dba8f61700663fce0",
+      "items_count": 9
+    },
+    {
+      "id": "travel_home_mosque",
+      "title_ar": "أذكار المنزل والمسجد والسفر والكرب",
+      "title_en": "Home, Mosque, Travel & Distress",
+      "icon": "explore",
+      "order": 10,
+      "file": "travel_home_mosque.json",
+      "sha256": "7d7a97182e1af8f597f288103a28dcaf115ad8562b7c2f4946d89828fbed6f41",
+      "items_count": 11
+    }
+  ]
+}

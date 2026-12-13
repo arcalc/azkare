@@ -1,0 +1,3 @@
+-keepattributes *Annotation*
+-keepclassmembers class com.arcalc.azkare.data.model.** { *; }
+-dontwarn kotlinx.serialization.**
