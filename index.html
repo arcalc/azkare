@@ -3,19 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>أذكاري — Azkare | أذكار وأدعية على سطح مكتبك</title>
-<meta name="description" content="أذكار وأدعية على سطح مكتبك، تُثبَّت بأمر واحد في الطرفية — Linux وWindows وmacOS. Adhkar and Duas on your desktop, installed with one terminal command.">
+<title>أذكاري — Azkare | أذكار وأدعية على سطح المكتب والأندرويد</title>
+<meta name="description" content="أذكار وأدعية على سطح مكتبك وهاتفك الأندرويد — مزامنة تلقائية كل ساعة، خطوط عربية، عداد تسبيح تفاعلي، وتنبيهات ذكية. Adhkar and Duas on Desktop and Android.">
 <meta name="theme-color" content="#243C4C">
 <meta property="og:title" content="أذكاري — Azkare">
-<meta property="og:description" content="Adhkar and Duas on your desktop. One terminal command to install.">
+<meta property="og:description" content="Adhkar and Duas on Desktop (Linux, Windows, macOS) and Android with hourly OTA sync.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCI+CiAgPGNpcmNsZSBjeD0iNjQiIGN5PSI2NCIgcj0iNTgiIGZpbGw9IiMyNDNDNEMiIHN0cm9rZT0iIzUyODlBRCIgc3Ryb2tlLXdpZHRoPSI2Ii8+CiAgPHRleHQgeD0iNjQiIHk9Ijg4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQW1pcmksICdOb3RvIE5hc2toIEFyYWJpYycsIHNlcmlmIiBmb250LXNpemU9Ijc2IiBmaWxsPSIjRjRGQ0ZCIj7YsDwvdGV4dD4KPC9zdmc+Cg==">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&amp;display=swap" rel="stylesheet">
 <style>
-/* Azkare website — Arctic Reflection + Urban Slate. Every colour below derives from those ten hex values. */
 :root {
   --navy: #243C4C;  --cerulean: #5289AD;  --teal: #698696;  --silver: #ACBCBF;  --ice: #F4FCFB;
   --offwhite: #E9E6E7;  --charcoal: #5E5653;  --slate: #7B7F8A;  --taupe: #AB978C;  --steel: #6B7C98;
+  --gold: #C9A84C;
 
   --bg: var(--offwhite);
   --surface: var(--ice);
@@ -82,23 +82,25 @@ code, .mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
 .tool:hover { border-color: var(--cerulean); color: var(--text); }
 .icon-moon { display: none; } :root[data-theme="dark"] .icon-sun { display: none; } :root[data-theme="dark"] .icon-moon { display: block; }
 
-/* hero — a night desk: deep navy with a faint grid */
+/* hero */
 .hero { background: var(--navy); color: var(--ice); position: relative; overflow: hidden; border-bottom: 1px solid var(--border); }
 .hero::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(color-mix(in srgb, var(--cerulean) 9%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--cerulean) 9%, transparent) 1px, transparent 1px); background-size: 36px 36px; mask-image: radial-gradient(ellipse at 30% 40%, #000 20%, transparent 75%); }
-.hero .wrap { position: relative; display: grid; grid-template-columns: 1.05fr .95fr; gap: 56px; align-items: center; padding-block: 88px; }
+.hero .wrap { position: relative; display: grid; grid-template-columns: 1.05fr .95fr; gap: 56px; align-items: center; padding-block: 80px; }
 .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: .8rem; color: var(--silver); border: 1px solid color-mix(in srgb, var(--cerulean) 45%, transparent); border-radius: 100px; padding: 4px 14px; margin-bottom: 22px; }
-.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--taupe); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); }
 h1 { font-family: 'Amiri', serif; font-size: clamp(2.4rem, 5.4vw, 3.9rem); line-height: 1.2; font-weight: 700; }
 h1 .b { display: block; font-size: .5em; color: color-mix(in srgb, var(--cerulean) 60%, var(--ice)); font-weight: 400; margin-top: 8px; }
-.lead { color: var(--silver); font-size: 1.08rem; max-width: 52ch; margin: 20px 0 28px; }
+.lead { color: var(--silver); font-size: 1.06rem; max-width: 54ch; margin: 20px 0 24px; }
 .os-row { display: flex; align-items: center; gap: 8px; font-size: .78rem; color: var(--silver); margin-bottom: 8px; }
 .pill { border: 1px solid color-mix(in srgb, var(--cerulean) 45%, transparent); border-radius: 100px; padding: 1px 10px; font-family: 'IBM Plex Mono', monospace; font-size: .72rem; }
 .cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 22px; }
 .btn { display: inline-flex; align-items: center; gap: 8px; font: inherit; font-weight: 500; font-size: .95rem; padding: 11px 22px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; }
 .btn:hover { text-decoration: none; }
 .btn-primary { background: var(--btn); color: var(--ice); } .btn-primary:hover { background: var(--btn-hover); }
+.btn-gold { background: var(--gold); color: #14222B; font-weight: 600; } .btn-gold:hover { filter: brightness(1.08); }
 .btn-ghost { border-color: color-mix(in srgb, var(--silver) 55%, transparent); color: var(--ice); background: none; } .btn-ghost:hover { border-color: var(--cerulean); }
-.stats { display: flex; gap: 28px; margin-top: 36px; flex-wrap: wrap; }
+.btn-outline { border-color: var(--border); color: var(--text); background: var(--surface); } .btn-outline:hover { border-color: var(--cerulean); }
+.stats { display: flex; gap: 28px; margin-top: 34px; flex-wrap: wrap; }
 .stat b { display: block; font-family: 'IBM Plex Mono', monospace; font-size: 1.4rem; color: color-mix(in srgb, var(--cerulean) 60%, var(--ice)); }
 .stat small { color: var(--silver); font-size: .8rem; }
 
@@ -130,15 +132,29 @@ h1 .b { display: block; font-size: .5em; color: color-mix(in srgb, var(--cerulea
 @keyframes breathe { 0%, 100% { opacity: .82; } 50% { opacity: 1; } }
 
 /* sections */
-section { padding: 84px 0; } .hero { padding: 0; } .alt { background: var(--surface-2); }
+section { padding: 80px 0; } .hero { padding: 0; } .alt { background: var(--surface-2); }
 h2 { font-family: 'Amiri', serif; font-size: clamp(1.7rem, 3vw, 2.35rem); text-align: center; line-height: 1.3; }
-.sub { text-align: center; color: var(--text-2); margin: 8px auto 44px; max-width: 60ch; }
+.sub { text-align: center; color: var(--text-2); margin: 8px auto 40px; max-width: 62ch; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; transition: border-color .15s, transform .15s; }
 .card:hover { border-color: var(--cerulean); transform: translateY(-2px); }
 .card svg { width: 26px; height: 26px; color: var(--link); margin-bottom: 14px; }
 .card h3 { font-size: 1.02rem; margin-bottom: 6px; } .card p { color: var(--text-2); font-size: .92rem; }
 .badge { display: inline-block; font: .72rem 'IBM Plex Mono', monospace; background: var(--badge-bg); color: var(--text); border-radius: 4px; padding: 2px 8px; margin-top: 12px; }
+
+/* Android showcase banner */
+.android-hero { background: linear-gradient(135deg, #14222B, #1B332C); color: #F4EFE0; border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent); border-radius: 16px; padding: 32px; display: flex; flex-wrap: wrap; gap: 28px; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+.android-hero h3 { font-family: 'Amiri', serif; font-size: 1.75rem; color: var(--gold); margin-bottom: 8px; }
+.android-hero p { color: #CBD5E1; max-width: 56ch; font-size: .96rem; }
+.android-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+
+/* Dynamic categories grid */
+.cat-meta { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
+.cat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; display: flex; flex-direction: column; gap: 6px; transition: border-color .15s, transform .15s; }
+.cat-card:hover { border-color: var(--cerulean); transform: translateY(-2px); }
+.cat-card h3 { font-family: 'Amiri', serif; font-size: 1.25rem; color: var(--text); }
+.cat-card .en { font-size: .82rem; color: var(--text-2); }
+.cat-card .count { margin-top: auto; padding-top: 8px; font: .76rem 'IBM Plex Mono', monospace; color: var(--link); }
 
 /* install */
 .ver { display: flex; width: fit-content; margin: 0 auto 30px; gap: 8px; align-items: center; font: .82rem 'IBM Plex Mono', monospace; color: var(--text-2); border: 1px solid var(--border); background: var(--surface); border-radius: 100px; padding: 5px 16px; }
@@ -165,10 +181,10 @@ footer a { color: var(--silver); } footer a:hover { color: var(--ice); }
 footer nav { display: flex; gap: 18px; flex-wrap: wrap; }
 
 @media (max-width: 900px) { .hero .wrap { grid-template-columns: 1fr; padding-block: 56px; } .mock { display: none; } }
-@media (max-width: 720px) { .nav ul { display: none; } .tools { margin-inline-start: auto; } section { padding: 60px 0; } .term-row { flex-wrap: wrap; } }
+@media (max-width: 720px) { .nav ul { display: none; } .tools { margin-inline-start: auto; } section { padding: 60px 0; } .term-row { flex-wrap: wrap; } .android-hero { padding: 22px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
 
-/* install: always dark, independent of the page theme */
+/* install */
 .install { background: var(--navy); color: var(--ice); }
 .install h2 { color: var(--ice); }
 .install .sub, .install .note { color: var(--silver); }
@@ -184,7 +200,6 @@ footer nav { display: flex; gap: 18px; flex-wrap: wrap; }
 .install .note { background: none; margin-top: 14px; }
 .after { text-align: center; margin-top: 30px; font-size: .9rem; color: var(--silver); }
 .after a { color: color-mix(in srgb, var(--cerulean) 55%, var(--ice)); }
-
 </style>
 </head>
 <body>
@@ -192,10 +207,11 @@ footer nav { display: flex; gap: 18px; flex-wrap: wrap; }
 <header class="nav"><div class="wrap">
   <a class="brand" href="#top" aria-label="Azkare"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16.5" fill="none" stroke="currentColor" stroke-width="1.5"/><text x="18" y="25" text-anchor="middle" font-family="Amiri,serif" font-size="19" fill="currentColor">ذ</text></svg><span data-ar="أذكاري" data-en="Azkare">أذكاري</span></a>
   <ul>
+    <li><a href="#android" data-ar="تطبيق أندرويد" data-en="Android App">تطبيق أندرويد</a></li>
+    <li><a href="#categories" data-ar="الأذكار" data-en="Adhkar">الأذكار</a></li>
     <li><a href="#features" data-ar="المميزات" data-en="Features">المميزات</a></li>
-    <li><a href="#install" data-ar="التثبيت" data-en="Install">التثبيت</a></li>
+    <li><a href="#install" data-ar="سطح المكتب" data-en="Desktop">سطح المكتب</a></li>
     <li><a href="#cli" data-ar="الأوامر" data-en="CLI">الأوامر</a></li>
-    <li><a href="#developer" data-ar="المطور" data-en="Developer">المطور</a></li>
     <li><a href="https://github.com/arcalc/azkare" target="_blank" rel="noopener">GitHub</a></li>
   </ul>
   <div class="tools">
@@ -210,19 +226,19 @@ footer nav { display: flex; gap: 18px; flex-wrap: wrap; }
 <main id="main">
 <section class="hero" id="top"><div class="wrap">
   <div>
-    <span class="eyebrow"><span class="dot"></span><span data-ar="مفتوح المصدر · تثبيت بأمر واحد · Linux · Windows · macOS" data-en="Open source · one-command install · Linux · Windows · macOS">مفتوح المصدر · تثبيت بأمر واحد · Linux · Windows · macOS</span></span>
-    <h1><span class="a" data-ar="أذكار وأدعية" data-en="Adhkar &amp; Duas">أذكار وأدعية</span><span class="b" data-ar="على سطح مكتبك — دائمًا" data-en="on your desktop, always">على سطح مكتبك — دائمًا</span></h1>
-    <p class="lead" data-ar="يعرض أذكاري الأذكار والأدعية فوق خلفية سطح مكتبك وتحت نوافذك، ويذكّرك بها بإشعارات دورية. ثبّته بأمر واحد في الطرفية — بلا ملفات تنزيل يدوية." data-en="Azkare shows Adhkar and Duas above your wallpaper and below your windows, with periodic reminder notifications. Install it with a single terminal command — no manual downloads.">يعرض أذكاري الأذكار والأدعية فوق خلفية سطح مكتبك وتحت نوافذك، ويذكّرك بها بإشعارات دورية. ثبّته بأمر واحد في الطرفية — بلا ملفات تنزيل يدوية.</p>
-    <div class="os-row"><span data-ar="تثبيت سريع" data-en="Quick install">تثبيت سريع</span><span class="pill" id="osPill">Linux</span></div>
-    <div class="term" dir="ltr"><div class="term-bar"><i></i><i></i><i></i><span>terminal</span></div><div class="term-row" dir="ltr"><code id="heroCmd" dir="ltr" data-prompt="$">curl -fsSL https://raw.githubusercontent.com/arcalc/azkare/main/install.sh | bash</code><button class="copy" type="button" data-copy="heroCmd" data-ar="نسخ" data-en="Copy">نسخ</button></div></div>
-    <div class="cta">
-      <a class="btn btn-primary" href="#install" data-ar="دليل التثبيت الكامل" data-en="Full install guide">دليل التثبيت الكامل</a>
-      <a class="btn btn-ghost" href="https://github.com/arcalc/azkare" target="_blank" rel="noopener" data-ar="عرض المصدر" data-en="View source">عرض المصدر</a>
+    <span class="eyebrow"><span class="dot"></span><span data-ar="مفتوح المصدر · Android · Linux · Windows · macOS" data-en="Open source · Android · Linux · Windows · macOS">مفتوح المصدر · Android · Linux · Windows · macOS</span></span>
+    <h1><span class="a" data-ar="أذكار وأدعية" data-en="Adhkar &amp; Duas">أذكار وأدعية</span><span class="b" data-ar="على هاتفك وسطح مكتبك — دائمًا" data-en="on your phone &amp; desktop, always">على هاتفك وسطح مكتبك — دائمًا</span></h1>
+    <p class="lead" data-ar="تطبيق أندرويد متكامل بمزامنة تلقائية كل ساعة من GitHub، ورفيق سطح مكتب يعرض الأذكار فوق الخلفية وتحت نوافذك بإشعارات دورية." data-en="A full-featured Android app with hourly OTA GitHub sync, plus a desktop companion showing Adhkar above your wallpaper with periodic notifications.">تطبيق أندرويد متكامل بمزامنة تلقائية كل ساعة من GitHub، ورفيق سطح مكتب يعرض الأذكار فوق الخلفية وتحت نوافذك بإشعارات دورية.</p>
+    <div class="cta" style="margin-top:0;margin-bottom:22px;">
+      <a class="btn btn-gold" href="https://github.com/arcalc/azkare/releases/latest/download/azkare-app.apk" data-ar="تحميل تطبيق أندرويد (APK)" data-en="Download Android APK">تحميل تطبيق أندرويد (APK)</a>
+      <a class="btn btn-ghost" href="https://github.com/arcalc/azkare/releases/latest" target="_blank" rel="noopener" data-ar="صفحة الإصدارات" data-en="All Releases">صفحة الإصدارات</a>
     </div>
+    <div class="os-row"><span data-ar="تثبيت سطح المكتب" data-en="Desktop quick install">تثبيت سطح المكتب</span><span class="pill" id="osPill">Linux</span></div>
+    <div class="term" dir="ltr"><div class="term-bar"><i></i><i></i><i></i><span>terminal</span></div><div class="term-row" dir="ltr"><code id="heroCmd" dir="ltr" data-prompt="$">curl -fsSL https://raw.githubusercontent.com/arcalc/azkare/main/install.sh | bash</code><button class="copy" type="button" data-copy="heroCmd" data-ar="نسخ" data-en="Copy">نسخ</button></div></div>
     <div class="stats">
-      <div class="stat"><b>٧</b><small data-ar="فئات من الأذكار" data-en="categories of Adhkar">فئات من الأذكار</small></div>
-      <div class="stat"><b>٣</b><small data-ar="أنظمة تشغيل" data-en="platforms">أنظمة تشغيل</small></div>
-      <div class="stat"><b>١</b><small data-ar="أمر للتثبيت" data-en="command to install">أمر للتثبيت</small></div>
+      <div class="stat"><b id="statCategories">١٠</b><small data-ar="فئات من الأذكار" data-en="categories of Adhkar">فئات من الأذكار</small></div>
+      <div class="stat"><b id="statItems">١٠٧</b><small data-ar="ذكراً ودعاءً موثقاً" data-en="verified Adhkar &amp; Duas">ذكراً ودعاءً موثقاً</small></div>
+      <div class="stat"><b>٤</b><small data-ar="منصات مدعومة" data-en="supported platforms">منصات مدعومة</small></div>
     </div>
   </div>
   <div class="mock" aria-hidden="true">
@@ -234,14 +250,80 @@ footer nav { display: flex; gap: 18px; flex-wrap: wrap; }
   </div>
 </div></section>
 
+<!-- Android App Showcase -->
+<section id="android"><div class="wrap">
+  <h2 data-ar="تطبيق أذكاري للأندرويد" data-en="Azkare for Android">تطبيق أذكاري للأندرويد</h2>
+  <p class="sub" data-ar="مبني بـ Kotlin وJetpack Compose وMaterial 3 — يعمل بدون إنترنت بالكامل ويتحدّث تلقائياً من المستودع" data-en="Built with Kotlin, Jetpack Compose &amp; Material 3 — 100% offline-first with automatic hourly OTA sync from GitHub">مبني بـ Kotlin وJetpack Compose وMaterial 3 — يعمل بدون إنترنت بالكامل ويتحدّث تلقائياً من المستودع</p>
+
+  <div class="android-hero">
+    <div>
+      <h3 data-ar="حمّل أحدث نسخة APK مباشرة" data-en="Download the Latest Android APK">حمّل أحدث نسخة APK مباشرة</h3>
+      <p data-ar="تحديثات الأذكار تصلك تلقائياً كل ساعة عبر GitHub بدون إعادة تثبيت التطبيق، مع دعم الأذكار المخصصة والنسخ الاحتياطي." data-en="New Adhkar &amp; Duas arrive automatically every hour from GitHub with zero APK rebuilds, plus custom Adhkar and JSON backup.">تحديثات الأذكار تصلك تلقائياً كل ساعة عبر GitHub بدون إعادة تثبيت التطبيق، مع دعم الأذكار المخصصة والنسخ الاحتياطي.</p>
+    </div>
+    <div class="android-actions">
+      <a class="btn btn-gold" href="https://github.com/arcalc/azkare/releases/latest/download/azkare-app.apk" data-ar="تنزيل azkare-app.apk" data-en="Download azkare-app.apk">تنزيل azkare-app.apk</a>
+      <a class="btn btn-ghost" href="https://github.com/arcalc/azkare/releases/latest" target="_blank" rel="noopener" data-ar="جميع الإصدارات" data-en="All Releases">جميع الإصدارات</a>
+    </div>
+  </div>
+
+  <div class="grid">
+    <article class="card">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 12a9 9 0 0 1-9 9m9-9a9 9 0 0 0-9-9m9 9H3m9 9a9 9 0 0 1-9-9m9 9c1.66 0 3-4.03 3-9s-1.34-9-3-9m0 18c-1.66 0-3-4.03-3-9s1.34-9 3-9"/></svg>
+      <h3 data-ar="مزامنة OTA كل ساعة" data-en="Hourly OTA GitHub Sync">مزامنة OTA كل ساعة</h3>
+      <p data-ar="فحص ETag واكتشاف تلقائي للملفات الجديدة في المستودع مع الحفاظ على المفضلة والتقدم والأذكار المخصصة." data-en="ETag checks and automatic GitHub Contents API discovery with non-destructive Room merge preserving favorites &amp; progress.">فحص ETag واكتشاف تلقائي للملفات الجديدة في المستودع مع الحفاظ على المفضلة والتقدم والأذكار المخصصة.</p>
+      <span class="badge">WorkManager · Room</span>
+    </article>
+    <article class="card">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>
+      <h3 data-ar="٦ خطوط عربية + خط مخصص" data-en="6 Arabic Fonts + Custom .ttf/.otf">٦ خطوط عربية + خط مخصص</h3>
+      <p data-ar="أميري، أميري قرآن، شهرزاد، القاهرة، IBM Plex، ونوتو نسخ، مع استيراد أي ملف خط من جهازك وتبديل التشكيل." data-en="Amiri, Amiri Quran, Scheherazade New, Cairo, IBM Plex Arabic, Noto Naskh, custom font import, and Tashkeel toggle.">أميري، أميري قرآن، شهرزاد، القاهرة، IBM Plex، ونوتو نسخ، مع استيراد أي ملف خط من جهازك وتبديل التشكيل.</p>
+      <span class="badge">16sp – 44sp</span>
+    </article>
+    <article class="card">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg>
+      <h3 data-ar="٥ سمات مريحة للعين" data-en="5 Eye-Friendly Themes">٥ سمات مريحة للعين</h3>
+      <p data-ar="الرقعة الأندلسية، الأزرق الليلي والذهب، زمرد المسجد، أسود OLED، والورق النهاري، مع اتباع وضع النظام." data-en="Andalusian Parchment, Deep Navy &amp; Gold, Masjid Emerald, OLED Black, and Soft Daylight Paper.">الرقعة الأندلسية، الأزرق الليلي والذهب، زمرد المسجد، أسود OLED، والورق النهاري، مع اتباع وضع النظام.</p>
+      <span class="badge">Material 3</span>
+    </article>
+    <article class="card">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 3"/></svg>
+      <h3 data-ar="عداد تسبيح تفاعلي" data-en="Interactive Tasbih Counter">عداد تسبيح تفاعلي</h3>
+      <p data-ar="المس البطاقة للعدّ التنازلي مع اهتزاز قابل للتخصيص، صوت نقرة، انتقال تلقائي، وإبقاء الشاشة مضيئة." data-en="Tap anywhere on the card to count down with custom haptics, subtle click sound, auto-advance, and Keep Screen On.">المس البطاقة للعدّ التنازلي مع اهتزاز قابل للتخصيص، صوت نقرة، انتقال تلقائي، وإبقاء الشاشة مضيئة.</p>
+      <span class="badge">Auto-Advance · Haptics</span>
+    </article>
+    <article class="card">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>
+      <h3 data-ar="تنبيهات ذكية وساعات هدوء" data-en="Smart Reminders &amp; Quiet Hours">تنبيهات ذكية وساعات هدوء</h3>
+      <p data-ar="مواعيد الصباح والمساء والنوم والاستيقاظ، وتذكير دوري بمدة مخصصة، مع أزرار إشعار تفاعلية وفترة هدوء ليلية." data-en="Customizable Morning/Evening/Sleep/Waking schedules, periodic reminders, interactive notification actions, and DND window.">مواعيد الصباح والمساء والنوم والاستيقاظ، وتذكير دوري بمدة مخصصة، مع أزرار إشعار تفاعلية وفترة هدوء ليلية.</p>
+      <span class="badge">Next · Done · Snooze</span>
+    </article>
+    <article class="card">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="6" width="16" height="12" rx="2"/><path d="M21 10v4"/></svg>
+      <h3 data-ar="إدارة الطاقة والودجت" data-en="Battery/OEM Helper &amp; Widget">إدارة الطاقة والودجت</h3>
+      <p data-ar="استثناء من تحسين البطارية وإرشادات Xiaomi/Samsung/Oppo/Huawei، وتأجيل المزامنة عند انخفاض البطارية، وودجت شاشة رئيسية." data-en="One-tap battery exemption, OEM background guidance, low-battery sync deferral, reboot recovery, and Home Screen Widget.">استثناء من تحسين البطارية وإرشادات Xiaomi/Samsung/Oppo/Huawei، وتأجيل المزامنة عند انخفاض البطارية، وودجت شاشة رئيسية.</p>
+      <span class="badge">Widget · OEM Safe</span>
+    </article>
+  </div>
+</div></section>
+
+<!-- Dynamic Categories from data/adhkar/manifest.json -->
+<section id="categories" class="alt"><div class="wrap">
+  <h2 data-ar="محتوى الأذكار المتزامن" data-en="Synced Adhkar Categories">محتوى الأذكار المتزامن</h2>
+  <p class="sub" data-ar="يُقرأ هذا الفهرس مباشرة من ملف data/adhkar/manifest.json الذي يعتمد عليه تطبيق الأندرويد في مزامنته الساعية" data-en="Loaded live from data/adhkar/manifest.json — the exact same dataset synced hourly by the Android app">يُقرأ هذا الفهرس مباشرة من ملف data/adhkar/manifest.json الذي يعتمد عليه تطبيق الأندرويد في مزامنته الساعية</p>
+  <div class="cat-meta">
+    <span class="ver" id="manifestMeta"><span class="dot"></span><span id="manifestText">data/adhkar/manifest.json</span></span>
+  </div>
+  <div class="grid" id="categoriesGrid"></div>
+</div></section>
+
 <section id="features"><div class="wrap">
-  <h2 data-ar="ما يميّز أذكاري" data-en="What Azkare does">ما يميّز أذكاري</h2>
+  <h2 data-ar="مميزات تطبيق سطح المكتب" data-en="Desktop Companion Features">مميزات تطبيق سطح المكتب</h2>
   <p class="sub" data-ar="مصمم للمستخدم العادي، ومبني بمعايير المطوّر" data-en="Built for everyday users, with developer-grade tooling">مصمم للمستخدم العادي، ومبني بمعايير المطوّر</p>
-  <div class="grid"><article class="card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg><h3 data-ar="تثبيت بأمر واحد" data-en="One-command install">تثبيت بأمر واحد</h3><p data-ar="أمر واحد يثبّت التبعيات والخطوط ويبني من المصدر — بلا ملفات تنزيل يدوية." data-en="One command installs dependencies and fonts and builds from source — no manual downloads.">أمر واحد يثبّت التبعيات والخطوط ويبني من المصدر — بلا ملفات تنزيل يدوية.</p><span class=badge>Linux · macOS · Windows</span></article><article class="card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><h3 data-ar="طبقة سطح المكتب" data-en="Wallpaper layer">طبقة سطح المكتب</h3><p data-ar="يظهر الذكر فوق الخلفية وتحت نوافذك دون أن يسرق التركيز. X11 وWayland (layer-shell)." data-en="The Dhikr sits above your wallpaper and below your windows without stealing focus. X11 and Wayland (layer-shell).">يظهر الذكر فوق الخلفية وتحت نوافذك دون أن يسرق التركيز. X11 وWayland (layer-shell).</p></article><article class="card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="14" y2="13"/></svg><h3 data-ar="مرجع لكل ذكر" data-en="A reference for every entry">مرجع لكل ذكر</h3><p data-ar="كل ذكر يحمل مرجعه (البخاري، مسلم، القرآن…). المجموعة الحالية بداية وتنمو، والمراجعة العلمية مرحَّب بها." data-en="Every entry carries its reference (Bukhari, Muslim, Quran…). The collection is a growing starter set; scholarly review is welcome.">كل ذكر يحمل مرجعه (البخاري، مسلم، القرآن…). المجموعة الحالية بداية وتنمو، والمراجعة العلمية مرحَّب بها.</p></article><article class="card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><h3 data-ar="توقيت مرن" data-en="Flexible timing">توقيت مرن</h3><p data-ar="من ٣٠ ثانية إلى ساعة أو أي مدة تختارها، للعرض وللإشعارات كلٌّ على حدة." data-en="From 30 seconds to an hour or any custom length, set separately for the overlay and for notifications.">من ٣٠ ثانية إلى ساعة أو أي مدة تختارها، للعرض وللإشعارات كلٌّ على حدة.</p></article><article class="card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg><h3 data-ar="إشعارات النظام" data-en="Native notifications">إشعارات النظام</h3><p data-ar="عبر D-Bus على لينكس، وإشعارات Qt الأصلية على ويندوز وmacOS." data-en="Over D-Bus on Linux, Qt's native notifications on Windows and macOS.">عبر D-Bus على لينكس، وإشعارات Qt الأصلية على ويندوز وmacOS.</p></article><article class="card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg><h3 data-ar="خطوط عربية مدمجة" data-en="Bundled Arabic fonts">خطوط عربية مدمجة</h3><p data-ar="أميري، شهرزاد، نوتو نسخ، كايرو، IBM Plex العربي، عرف رقعة — مدمجة في البرنامج." data-en="Amiri, Scheherazade New, Noto Naskh, Cairo, IBM Plex Arabic, Aref Ruqaa — built into the app.">أميري، شهرزاد، نوتو نسخ، كايرو، IBM Plex العربي، عرف رقعة — مدمجة في البرنامج.</p></article><article class="card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 5a10 10 0 010 14M5 5a10 10 0 000 14"/></svg><h3 data-ar="دعم eww على لينكس" data-en="eww on Linux">دعم eww على لينكس</h3><p data-ar="اختر eww كمحرك عرض بديل؛ يكتب أذكاري إعداداته في مجلد خاص ولا يمس إعداداتك." data-en="Pick eww as an alternative engine; Azkare writes its config to a private folder and never touches yours.">اختر eww كمحرك عرض بديل؛ يكتب أذكاري إعداداته في مجلد خاص ولا يمس إعداداتك.</p></article><article class="card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8"/></svg><h3 data-ar="إعدادات بلغة بسيطة" data-en="Plain-language settings">إعدادات بلغة بسيطة</h3><p data-ar="عربي (يمين لليسار) وإنجليزي، وتحت كل خيار شرح بسيط، مع معاينة حية للخط واللون." data-en="Arabic (right-to-left) and English, with a plain explanation under every option and a live preview of font and colour.">عربي (يمين لليسار) وإنجليزي، وتحت كل خيار شرح بسيط، مع معاينة حية للخط واللون.</p></article></div>
+  <div class="grid"><article class="card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg><h3 data-ar="تثبيت بأمر واحد" data-en="One-command install">تثبيت بأمر واحد</h3><p data-ar="أمر واحد يثبّت التبعيات والخطوط ويبني من المصدر — بلا ملفات تنزيل يدوية." data-en="One command installs dependencies and fonts and builds from source — no manual downloads.">أمر واحد يثبّت التبعيات والخطوط ويبني من المصدر — بلا ملفات تنزيل يدوية.</p><span class=badge>Linux · macOS · Windows</span></article><article class="card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><h3 data-ar="طبقة سطح المكتب" data-en="Wallpaper layer">طبقة سطح المكتب</h3><p data-ar="يظهر الذكر فوق الخلفية وتحت نوافذك دون أن يسرق التركيز. X11 وWayland (layer-shell)." data-en="The Dhikr sits above your wallpaper and below your windows without stealing focus. X11 and Wayland (layer-shell).">يظهر الذكر فوق الخلفية وتحت نوافذك دون أن يسرق التركيز. X11 وWayland (layer-shell).</p></article><article class="card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="14" y2="13"/></svg><h3 data-ar="مرجع لكل ذكر" data-en="A reference for every entry">مرجع لكل ذكر</h3><p data-ar="كل ذكر يحمل مرجعه من القرآن الكريم أو السنة النبوية الصحيحة." data-en="Every entry carries its verified reference from the Quran or authentic Sunnah.">كل ذكر يحمل مرجعه من القرآن الكريم أو السنة النبوية الصحيحة.</p></article><article class="card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><h3 data-ar="توقيت مرن" data-en="Flexible timing">توقيت مرن</h3><p data-ar="من ٣٠ ثانية إلى ساعة أو أي مدة تختارها، للعرض وللإشعارات كلٌّ على حدة." data-en="From 30 seconds to an hour or any custom length, set separately for the overlay and for notifications.">من ٣٠ ثانية إلى ساعة أو أي مدة تختارها، للعرض وللإشعارات كلٌّ على حدة.</p></article></div>
 </div></section>
 
 <section id="install" class="install"><div class="wrap">
-  <h2 data-ar="التثبيت" data-en="Install">التثبيت</h2>
+  <h2 data-ar="تثبيت سطح المكتب" data-en="Desktop Install">تثبيت سطح المكتب</h2>
   <p class="sub" data-ar="أمر واحد في الطرفية يثبّت التبعيات والخطوط ثم يبني أذكاري — بلا ملفات تنزيل ولا نقرات" data-en="One terminal command installs the dependencies and fonts, then builds Azkare — no downloads, no clicking">أمر واحد في الطرفية يثبّت التبعيات والخطوط ثم يبني أذكاري — بلا ملفات تنزيل ولا نقرات</p>
   <div class="ver" id="verBadge" aria-live="polite"><span class="dot"></span><span id="verText">…</span></div>
   <div class="os-grid">
@@ -270,7 +352,7 @@ footer nav { display: flex; gap: 18px; flex-wrap: wrap; }
 
 <section id="developer" class="alt"><div class="wrap dev">
   <div class="who"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="28.5" fill="none" stroke="currentColor"/><text x="30" y="39" text-anchor="middle" font-family="Amiri,serif" font-size="26" fill="currentColor">م</text></svg>
-    <div><h3>Mahmoud El Sheikh</h3><div class="h">arcalc</div><p data-ar="مطوّر مفتوح المصدر: أدوات أمان لينكس، تطبيقات C++/Qt، ومشاريع الويب." data-en="Open-source developer: Linux security tools, C++/Qt desktop apps and web projects.">مطوّر مفتوح المصدر: أدوات أمان لينكس، تطبيقات C++/Qt، ومشاريع الويب.</p></div></div>
+    <div><h3>Mahmoud El Sheikh</h3><div class="h">arcalc</div><p data-ar="مطوّر مفتوح المصدر: تطبيقات أندرويد، أدوات أمان لينكس، تطبيقات C++/Qt، ومشاريع الويب." data-en="Open-source developer: Android apps, Linux security tools, C++/Qt desktop apps and web projects.">مطوّر مفتوح المصدر: تطبيقات أندرويد، أدوات أمان لينكس، تطبيقات C++/Qt، ومشاريع الويب.</p></div></div>
   <div class="links">
     <a href="https://arcalc.github.io/arcalc" target="_blank" rel="noopener"><span data-ar="الموقع الشخصي" data-en="Portfolio">الموقع الشخصي</span></a>
     <a href="https://github.com/arcalc/azkare" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.49c-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0016 8c0-4.42-3.58-8-8-8z"/></svg> GitHub</a>
@@ -281,11 +363,10 @@ footer nav { display: flex; gap: 18px; flex-wrap: wrap; }
 
 <footer><div class="wrap">
   <span data-ar="مفتوح المصدر · رخصة MIT" data-en="Open source · MIT licence">مفتوح المصدر · رخصة MIT</span>
-  <nav><a href="https://github.com/arcalc/azkare/releases" target="_blank" rel="noopener" data-ar="الإصدارات" data-en="Releases">الإصدارات</a><a href="https://github.com/arcalc/azkare/issues" target="_blank" rel="noopener" data-ar="الإبلاغ عن مشكلة" data-en="Report an issue">الإبلاغ عن مشكلة</a><a href="https://github.com/arcalc/azkare/security/policy" target="_blank" rel="noopener" data-ar="الأمان" data-en="Security">الأمان</a></nav>
+  <nav><a href="https://github.com/arcalc/azkare/releases/latest" target="_blank" rel="noopener" data-ar="الإصدارات" data-en="Releases">الإصدارات</a><a href="https://github.com/arcalc/azkare/issues" target="_blank" rel="noopener" data-ar="الإبلاغ عن مشكلة" data-en="Report an issue">الإبلاغ عن مشكلة</a><a href="https://github.com/arcalc/azkare/security/policy" target="_blank" rel="noopener" data-ar="الأمان" data-en="Security">الأمان</a></nav>
 </div></footer>
 <script>
 'use strict';
-/* Azkare site: bilingual RTL/LTR, light/dark, OS-aware install box, copy buttons, tabs, latest tag. */
 
 const RAW = 'https://raw.githubusercontent.com/arcalc/azkare/main';
 const CMD = {
@@ -296,16 +377,15 @@ const LABELS = {
   copy: { ar: 'نسخ', en: 'Copy' },
   copied: { ar: 'تم النسخ ✓', en: 'Copied! ✓' },
 };
-const state = { lang: 'ar', theme: null, tag: null, noRelease: false };
+const state = { lang: 'ar', theme: null, tag: null, noRelease: false, manifest: null };
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch (_) { /* private mode */ } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} },
 };
 
-/* ── language ─────────────────────────────────────────────────────────────── */
 function applyLang(lang) {
   state.lang = lang;
   const root = document.documentElement;
@@ -318,10 +398,10 @@ function applyLang(lang) {
   const btn = $('#langBtn span');
   if (btn) btn.textContent = lang === 'ar' ? 'English' : 'عربي';
   renderVersion();
+  renderCategories();
   store.set('az-lang', lang);
 }
 
-/* ── theme ────────────────────────────────────────────────────────────────── */
 function applyTheme(theme) {
   state.theme = theme;
   document.documentElement.dataset.theme = theme;
@@ -335,7 +415,6 @@ function initialTheme() {
   return window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
-/* ── OS detection ─────────────────────────────────────────────────────────── */
 function detectOS() {
   const hint = ((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '') + ' ' + (navigator.userAgent || '');
   const s = hint.toLowerCase();
@@ -358,11 +437,10 @@ function applyOS(os) {
   if (pill) pill.textContent = { windows: 'Windows', macos: 'macOS', linux: 'Linux' }[os];
 }
 
-/* ── copy ─────────────────────────────────────────────────────────────────── */
 async function copyFrom(btn) {
   const target = document.getElementById(btn.dataset.copy);
   if (!target) return;
-  const text = target.textContent.trim();       // the prompt is CSS-only, so this is the exact command
+  const text = target.textContent.trim();
   let ok = false;
   try { await navigator.clipboard.writeText(text); ok = true; } catch (_) {
     const ta = document.createElement('textarea');
@@ -378,7 +456,6 @@ async function copyFrom(btn) {
   btn._t = setTimeout(() => { btn.classList.remove('done'); btn.textContent = LABELS.copy[state.lang]; }, 2000);
 }
 
-/* ── latest version from GitHub (release first, newest v* tag as fallback) ─── */
 function semverKey(t) { return t.replace(/^v/, '').split('.').map((n) => parseInt(n, 10) || 0); }
 function newer(a, b) { const x = semverKey(a), y = semverKey(b); for (let i = 0; i < 3; i++) { if (x[i] !== y[i]) return x[i] > y[i]; } return false; }
 
@@ -405,7 +482,62 @@ function renderVersion() {
   else el.textContent = 'github.com/arcalc/azkare';
 }
 
-/* ── boot ─────────────────────────────────────────────────────────────────── */
+/* ── dynamic Adhkar categories from data/adhkar/manifest.json ─────────────── */
+async function fetchManifest() {
+  const urls = ['./data/adhkar/manifest.json', `${RAW}/data/adhkar/manifest.json`];
+  for (const url of urls) {
+    try {
+      const r = await fetch(url);
+      if (r.ok) {
+        state.manifest = await r.json();
+        return;
+      }
+    } catch (_) {}
+  }
+}
+
+function renderCategories() {
+  const grid = $('#categoriesGrid');
+  const metaText = $('#manifestText');
+  const statCats = $('#statCategories');
+  const statItems = $('#statItems');
+  if (!grid || !state.manifest || !Array.isArray(state.manifest.categories)) return;
+
+  const ar = state.lang === 'ar';
+  const cats = [...state.manifest.categories].sort((a, b) => (a.order || 99) - (b.order || 99));
+  const totalItems = cats.reduce((acc, c) => acc + (c.items_count || 0), 0);
+
+  if (statCats) statCats.textContent = String(cats.length);
+  if (statItems) statItems.textContent = String(totalItems);
+  if (metaText) {
+    metaText.textContent = ar
+      ? `الإصدار ${state.manifest.version} · مزامنة كل ${state.manifest.sync_interval_minutes} دقيقة · ${cats.length} فئات (${totalItems} ذكراً)`
+      : `v${state.manifest.version} · Sync every ${state.manifest.sync_interval_minutes}m · ${cats.length} categories (${totalItems} items)`;
+  }
+
+  grid.innerHTML = '';
+  for (const cat of cats) {
+    const card = document.createElement('article');
+    card.className = 'cat-card';
+
+    const title = document.createElement('h3');
+    title.textContent = ar ? cat.title_ar : (cat.title_en || cat.title_ar);
+
+    const sub = document.createElement('div');
+    sub.className = 'en';
+    sub.textContent = ar ? (cat.title_en || cat.id) : cat.title_ar;
+
+    const count = document.createElement('div');
+    count.className = 'count';
+    count.textContent = ar
+      ? `${cat.items_count} ذكراً · ${cat.file}`
+      : `${cat.items_count} items · ${cat.file}`;
+
+    card.append(title, sub, count);
+    grid.appendChild(card);
+  }
+}
+
 function init() {
   if (init.done) return;
   init.done = true;
@@ -420,9 +552,9 @@ function init() {
 
   renderVersion();
   fetchLatest().then(renderVersion);
+  fetchManifest().then(renderCategories);
 }
 document.addEventListener('DOMContentLoaded', init);
-
 </script>
 </body>
 </html>
