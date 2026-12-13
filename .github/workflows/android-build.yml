@@ -1,0 +1,87 @@
+name: Android Build & Release (Azkare Mobile)
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Sync bundled assets from data/adhkar
+        run: |
+          mkdir -p mobile/app/src/main/assets/adhkar
+          cp -f data/adhkar/*.json mobile/app/src/main/assets/adhkar/
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant execute permission for gradlew
+        working-directory: mobile
+        run: chmod +x gradlew
+
+      - name: Generate CI Release Keystore
+        run: |
+          keytool -genkeypair -v \
+            -keystore /tmp/azkare-release.keystore \
+            -alias azkare \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass azkare123 \
+            -keypass azkare123 \
+            -dname "CN=Azkare, OU=Mobile, O=arcalc, L=Asyut, C=EG"
+
+      - name: Build Debug APK
+        working-directory: mobile
+        run: ./gradlew :app:assembleDebug --stacktrace
+
+      - name: Build Signed Release APK
+        working-directory: mobile
+        env:
+          AZKARE_KEYSTORE_PATH: /tmp/azkare-release.keystore
+          AZKARE_KEYSTORE_PASS: azkare123
+          AZKARE_KEY_ALIAS: azkare
+          AZKARE_KEY_PASS: azkare123
+        run: ./gradlew :app:assembleRelease --stacktrace
+
+      - name: Prepare azkare-app.apk
+        run: |
+          cp mobile/app/build/outputs/apk/release/app-release.apk azkare-app.apk
+
+      - name: Upload azkare-app.apk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: azkare-app-apk
+          path: azkare-app.apk
+
+      - name: Upload Debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: azkare-debug-apk
+          path: mobile/app/build/outputs/apk/debug/*.apk
+
+      - name: Publish GitHub Release (latest)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}
+          name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'Azkare Android (Latest)' }}
+          make_latest: true
+          generate_release_notes: true
+          files: |
+            azkare-app.apk
