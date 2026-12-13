@@ -22,6 +22,18 @@ android {
         }
     }
 
+    signingConfigs {
+        val ksPath = System.getenv("AZKARE_KEYSTORE_PATH")
+        if (!ksPath.isNullOrBlank()) {
+            create("release") {
+                storeFile = file(ksPath)
+                storePassword = System.getenv("AZKARE_KEYSTORE_PASS") ?: "azkare123"
+                keyAlias = System.getenv("AZKARE_KEY_ALIAS") ?: "azkare"
+                keyPassword = System.getenv("AZKARE_KEY_PASS") ?: "azkare123"
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -30,6 +42,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            signingConfigs.findByName("release")?.let {
+                signingConfig = it
+            }
         }
         debug {
             applicationIdSuffix = ".debug"

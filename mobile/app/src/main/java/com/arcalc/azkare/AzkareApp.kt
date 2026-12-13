@@ -31,14 +31,12 @@ class AzkareApp : Application() {
         container = AppContainer(this)
         ReminderScheduler.ensureNotificationChannel(this)
 
+        // Unconditionally enqueue mandatory 24-hour repository sync
+        HourlyAdhkarSyncWorker.scheduleMandatory24h(this)
+
         appScope.launch {
             container.repoSyncManager.seedFromAssetsIfEmpty()
             val settings = container.settingsStore.getCurrent()
-            HourlyAdhkarSyncWorker.schedule(
-                context = this@AzkareApp,
-                intervalMinutes = settings.syncIntervalMinutes,
-                wifiOnly = settings.wifiOnlySync
-            )
             ReminderScheduler.rescheduleAll(this@AzkareApp, settings)
         }
     }

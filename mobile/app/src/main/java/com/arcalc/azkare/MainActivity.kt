@@ -14,6 +14,7 @@ import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -39,12 +40,14 @@ import com.arcalc.azkare.ui.screens.HomeScreen
 import com.arcalc.azkare.ui.screens.ReaderScreen
 import com.arcalc.azkare.ui.screens.RemindersAndPowerScreen
 import com.arcalc.azkare.ui.screens.SettingsScreen
+import com.arcalc.azkare.ui.screens.WallpaperScreen
 import com.arcalc.azkare.ui.theme.AzkareTheme
 import com.arcalc.azkare.ui.theme.LocalAzkarePalette
 import com.arcalc.azkare.ui.viewmodel.MainViewModel
 
 private enum class MainTab(val label: String) {
     HOME("الأذكار"),
+    WALLPAPER("الخلفية"),
     CUSTOM("مخصصة"),
     REMINDERS("التنبيهات"),
     SETTINGS("الإعدادات")
@@ -161,6 +164,12 @@ private fun AzkareRootApp(
                     label = { Text(MainTab.HOME.label) }
                 )
                 NavigationBarItem(
+                    selected = currentTab == MainTab.WALLPAPER,
+                    onClick = { currentTab = MainTab.WALLPAPER },
+                    icon = { Icon(Icons.Rounded.Wallpaper, contentDescription = null) },
+                    label = { Text(MainTab.WALLPAPER.label) }
+                )
+                NavigationBarItem(
                     selected = currentTab == MainTab.CUSTOM,
                     onClick = { currentTab = MainTab.CUSTOM },
                     icon = { Icon(Icons.Rounded.BookmarkAdd, contentDescription = null) },
@@ -195,6 +204,10 @@ private fun AzkareRootApp(
                     onCategoryClick = { catId -> activeCategoryId = catId },
                     onOpenFavorites = { readingFavorites = true }
                 )
+                MainTab.WALLPAPER -> WallpaperScreen(
+                    settings = settings,
+                    onUpdateSettings = viewModel::updateSettings
+                )
                 MainTab.CUSTOM -> {
                     val userCustomList by viewModel.userCustomDhikr.collectAsStateWithLifecycle()
                     CustomAdhkarScreen(
@@ -213,9 +226,7 @@ private fun AzkareRootApp(
                 )
                 MainTab.SETTINGS -> SettingsScreen(
                     settings = settings,
-                    isSyncing = isSyncing,
                     onUpdateSettings = viewModel::updateSettings,
-                    onSyncNow = { viewModel.syncNow(isForegroundOrManual = true) },
                     onImportFont = viewModel::importCustomFont,
                     onExportBackup = viewModel::exportBackupToUri,
                     onImportBackup = viewModel::importBackupFromUri

@@ -3,4 +3,6 @@
     <string name="app_name">أذكاري — Azkare</string>
     <string name="widget_name">ودجت أذكاري</string>
     <string name="widget_description">عرض ذكر متجدد على الشاشة الرئيسية</string>
+    <string name="wallpaper_name">خلفية أذكاري الحية</string>
+    <string name="wallpaper_description">عرض الأذكار والأدعية فوق الخلفية وتحت التطبيقات والأيقونات</string>
 </resources>

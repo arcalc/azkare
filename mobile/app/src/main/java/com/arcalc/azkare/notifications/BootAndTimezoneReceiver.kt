@@ -20,15 +20,11 @@ class BootAndTimezoneReceiver : BroadcastReceiver() {
         ) {
             val pendingResult = goAsync()
             val app = context.applicationContext as AzkareApp
+            HourlyAdhkarSyncWorker.scheduleMandatory24h(context)
             CoroutineScope(Dispatchers.IO).launch {
                 try {
                     val settings = app.container.settingsStore.getCurrent()
                     ReminderScheduler.rescheduleAll(context, settings)
-                    HourlyAdhkarSyncWorker.schedule(
-                        context = context,
-                        intervalMinutes = settings.syncIntervalMinutes,
-                        wifiOnly = settings.wifiOnlySync
-                    )
                 } finally {
                     pendingResult.finish()
                 }

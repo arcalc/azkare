@@ -11,7 +11,6 @@ import com.arcalc.azkare.data.local.DhikrEntity
 import com.arcalc.azkare.data.preferences.AzkareSettings
 import com.arcalc.azkare.data.preferences.AzkareThemeId
 import com.arcalc.azkare.data.preferences.VibrationIntensity
-import com.arcalc.azkare.data.sync.HourlyAdhkarSyncWorker
 import com.arcalc.azkare.data.sync.RepoSyncManager
 import com.arcalc.azkare.data.sync.SyncResult
 import com.arcalc.azkare.notifications.ReminderScheduler
@@ -224,11 +223,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             settingsStore.update(transform)
             val updated = settingsStore.getCurrent()
-            HourlyAdhkarSyncWorker.schedule(
-                context = app,
-                intervalMinutes = updated.syncIntervalMinutes,
-                wifiOnly = updated.wifiOnlySync
-            )
             ReminderScheduler.rescheduleAll(app, updated)
         }
     }

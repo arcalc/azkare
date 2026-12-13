@@ -78,11 +78,9 @@ class RepoSyncManager(
             val (categoryEntity, items) = toEntities(parsed, catMeta.file, catMeta.sha256)
             dao.mergeSyncedCategoryAndItems(categoryEntity, items)
         }
-        settingsStore.updateSyncMetadata(
+        settingsStore.updateInternalSyncMetadata(
             etag = "",
-            version = manifest.version,
-            newItemsCount = 0,
-            status = "بيانات مدمجة جاهزة بدون إنترنت"
+            version = manifest.version
         )
     }
 
@@ -92,19 +90,9 @@ class RepoSyncManager(
         if (!isForegroundOrManual) {
             val deferReason = PowerAndBatteryHelper.shouldDeferBackgroundNetworkSync(
                 context = context,
-                wifiOnly = settings.wifiOnlySync
+                wifiOnly = false
             )
             if (deferReason != null) {
-                settingsStore.update { it.copy(lastSyncStatus = deferReason) }
-                return@withContext SyncResult.Deferred(deferReason)
-            }
-        } else if (settings.wifiOnlySync) {
-            val deferReason = PowerAndBatteryHelper.shouldDeferBackgroundNetworkSync(
-                context = context,
-                wifiOnly = true
-            )
-            if (deferReason != null && deferReason.contains("Wi-Fi")) {
-                settingsStore.update { it.copy(lastSyncStatus = deferReason) }
                 return@withContext SyncResult.Deferred(deferReason)
             }
         }
@@ -120,11 +108,9 @@ class RepoSyncManager(
             val manifestResp = client.newCall(manifestReqBuilder.build()).execute()
             if (manifestResp.code == 304) {
                 manifestResp.close()
-                settingsStore.updateSyncMetadata(
+                settingsStore.updateInternalSyncMetadata(
                     etag = settings.manifestEtag,
-                    version = settings.lastSyncVersion,
-                    newItemsCount = 0,
-                    status = "محدّث بالكامل (ETag)"
+                    version = settings.lastSyncVersion
                 )
                 return@withContext SyncResult.UpToDate(settings.lastSyncVersion)
             }
@@ -175,9 +161,7 @@ class RepoSyncManager(
             }
 
             if (filesToFetch.isEmpty()) {
-                val msg = "تعذر العثور على ملفات صالحة في المستودع"
-                settingsStore.update { it.copy(lastSyncStatus = msg) }
-                return@withContext SyncResult.Error(msg)
+                return@withContext SyncResult.Error("تعذر العثور على ملفات صالحة في المستودع")
             }
 
             var totalNewOrUpdated = 0
@@ -199,22 +183,13 @@ class RepoSyncManager(
                 categoriesSynced++
             }
 
-            val statusText = if (totalNewOrUpdated > 0) {
-                "تمت المزامنة: +$totalNewOrUpdated ذكر جديد/محدث"
-            } else {
-                "محدّث ($categoriesSynced فئات)"
-            }
-            settingsStore.updateSyncMetadata(
+            settingsStore.updateInternalSyncMetadata(
                 etag = newEtag,
-                version = manifestVersion,
-                newItemsCount = totalNewOrUpdated,
-                status = statusText
+                version = manifestVersion
             )
             SyncResult.Success(manifestVersion, totalNewOrUpdated, categoriesSynced)
         } catch (e: Exception) {
-            val errMsg = "خطأ شبكة: ${e.localizedMessage ?: "غير معروف"}"
-            settingsStore.update { it.copy(lastSyncStatus = errMsg) }
-            SyncResult.Error(errMsg)
+            SyncResult.Error("خطأ شبكة: ${e.localizedMessage ?: "غير معروف"}")
         }
     }
 
@@ -315,9 +290,7 @@ class RepoSyncManager(
             vibrationIntensity = s.vibrationIntensity.name,
             clickSoundEnabled = s.clickSoundEnabled,
             themeId = s.themeId.name,
-            followSystemTheme = s.followSystemTheme,
-            syncIntervalMinutes = s.syncIntervalMinutes,
-            wifiOnlySync = s.wifiOnlySync
+            followSystemTheme = s.followSystemTheme
         )
         val isoFmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
             timeZone = TimeZone.getTimeZone("UTC")
@@ -407,9 +380,7 @@ class RepoSyncManager(
                         clickSoundEnabled = bs.clickSoundEnabled,
                         themeId = runCatching { AzkareThemeId.valueOf(bs.themeId) }
                             .getOrDefault(cur.themeId),
-                        followSystemTheme = bs.followSystemTheme,
-                        syncIntervalMinutes = bs.syncIntervalMinutes,
-                        wifiOnlySync = bs.wifiOnlySync
+                        followSystemTheme = bs.followSystemTheme
                     )
                 }
             }

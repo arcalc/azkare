@@ -28,7 +28,6 @@ import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.FontDownload
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Restore
-import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -54,17 +53,12 @@ import com.arcalc.azkare.data.preferences.VibrationIntensity
 import com.arcalc.azkare.ui.theme.ArabicFonts
 import com.arcalc.azkare.ui.theme.LocalAzkarePalette
 import com.arcalc.azkare.ui.theme.paletteForTheme
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     settings: AzkareSettings,
-    isSyncing: Boolean,
     onUpdateSettings: ((AzkareSettings) -> AzkareSettings) -> Unit,
-    onSyncNow: () -> Unit,
     onImportFont: (Uri) -> Unit,
     onExportBackup: (Uri) -> Unit,
     onImportBackup: (Uri) -> Unit
@@ -95,7 +89,7 @@ fun SettingsScreen(
     ) {
         item {
             Text(
-                text = "المظهر والخطوط والمزامنة",
+                text = "المظهر والخطوط والنسخ الاحتياطي",
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = palette.primary
@@ -295,76 +289,6 @@ fun SettingsScreen(
                                 label = { Text(vib.labelAr) }
                             )
                         }
-                    }
-                }
-            }
-        }
-
-        // OTA Repo Sync Card
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = palette.surface),
-                border = BorderStroke(1.dp, palette.borderSubtle)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Rounded.Sync, contentDescription = null, tint = palette.primary)
-                        Text("المزامنة التلقائية مع المستودع (OTA)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    }
-
-                    val lastSyncLabel = if (settings.lastSyncEpochMs > 0L) {
-                        SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
-                            .format(Date(settings.lastSyncEpochMs))
-                    } else "لم تتم بعد"
-
-                    Text("الحالة: ${settings.lastSyncStatus}", color = palette.primary, fontWeight = FontWeight.Medium)
-                    Text(
-                        text = "آخر مزامنة: $lastSyncLabel • الإصدار: ${settings.lastSyncVersion} • عناصر جديدة: ${settings.lastSyncNewItemsCount}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = palette.textSecondary
-                    )
-
-                    Text("فترة المزامنة التلقائية", style = MaterialTheme.typography.labelLarge)
-                    val intervals = listOf(
-                        15 to "١٥ د",
-                        30 to "٣٠ د",
-                        60 to "١ س",
-                        180 to "٣ س",
-                        360 to "٦ س",
-                        720 to "١٢ س",
-                        1440 to "٢٤ س",
-                        0 to "يدوي فقط"
-                    )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        intervals.forEach { (mins, label) ->
-                            FilterChip(
-                                selected = settings.syncIntervalMinutes == mins,
-                                onClick = { onUpdateSettings { it.copy(syncIntervalMinutes = mins) } },
-                                label = { Text(label) }
-                            )
-                        }
-                    }
-
-                    SettingSwitchRow(
-                        title = "المزامنة عبر Wi-Fi فقط",
-                        checked = settings.wifiOnlySync,
-                        onCheckedChange = { on -> onUpdateSettings { it.copy(wifiOnlySync = on) } }
-                    )
-
-                    Button(
-                        onClick = onSyncNow,
-                        enabled = !isSyncing,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(if (isSyncing) "جارٍ المزامنة..." else "مزامنة الآن")
                     }
                 }
             }

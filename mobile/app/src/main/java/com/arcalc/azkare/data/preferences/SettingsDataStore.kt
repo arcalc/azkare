@@ -7,7 +7,6 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
-import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -31,6 +30,12 @@ enum class AzkareThemeId(val titleAr: String, val titleEn: String, val isDark: B
     SOFT_DAYLIGHT("ورق نهاري ناعم", "Soft Daylight Paper", false)
 }
 
+enum class WallpaperVerticalAlignment(val labelAr: String) {
+    TOP("أعلى الشاشة"),
+    CENTER("منتصف الشاشة"),
+    BOTTOM("أسفل الشاشة")
+}
+
 data class AzkareSettings(
     val fontKey: String = "amiri",
     val customFontPath: String = "",
@@ -47,29 +52,33 @@ data class AzkareSettings(
     val themeId: AzkareThemeId = AzkareThemeId.ANDALUSIAN_PARCHMENT,
     val followSystemTheme: Boolean = false,
 
-    // OTA Sync
-    val syncIntervalMinutes: Int = 60, // 0 = Manual Only
-    val wifiOnlySync: Boolean = false,
+    // Internal OTA Sync State (mandatory 24h sync, hidden from Settings UI)
     val manifestEtag: String = "",
-    val lastSyncEpochMs: Long = 0L,
     val lastSyncVersion: String = "1.0.0",
-    val lastSyncNewItemsCount: Int = 0,
-    val lastSyncStatus: String = "جاهز للمزامنة",
+
+    // Live Wallpaper Preferences
+    val wallpaperUseCustomPhoto: Boolean = false,
+    val wallpaperImageUri: String = "",
+    val wallpaperFontSizeSp: Float = 22f,
+    val wallpaperTextOpacity: Float = 0.94f,
+    val wallpaperAlignment: WallpaperVerticalAlignment = WallpaperVerticalAlignment.CENTER,
+    val wallpaperCycleSeconds: Int = 60,
+    val wallpaperShowSource: Boolean = true,
 
     // Reminders & Quiet Hours
     val periodicReminderEnabled: Boolean = false,
     val periodicIntervalMinutes: Int = 60,
     val morningReminderEnabled: Boolean = true,
-    val morningTimeMinutes: Int = 6 * 60,       // 06:00
+    val morningTimeMinutes: Int = 6 * 60,
     val eveningReminderEnabled: Boolean = true,
-    val eveningTimeMinutes: Int = 17 * 60 + 30, // 17:30
+    val eveningTimeMinutes: Int = 17 * 60 + 30,
     val sleepReminderEnabled: Boolean = true,
-    val sleepTimeMinutes: Int = 22 * 60 + 30,   // 22:30
+    val sleepTimeMinutes: Int = 22 * 60 + 30,
     val wakingReminderEnabled: Boolean = false,
-    val wakingTimeMinutes: Int = 5 * 60 + 30,   // 05:30
+    val wakingTimeMinutes: Int = 5 * 60 + 30,
     val quietHoursEnabled: Boolean = true,
-    val quietStartMinutes: Int = 23 * 60,       // 23:00
-    val quietEndMinutes: Int = 4 * 60 + 30      // 04:30
+    val quietStartMinutes: Int = 23 * 60,
+    val quietEndMinutes: Int = 4 * 60 + 30
 )
 
 class SettingsDataStore(private val context: Context) {
@@ -90,13 +99,16 @@ class SettingsDataStore(private val context: Context) {
         val THEME_ID = stringPreferencesKey("theme_id")
         val FOLLOW_SYSTEM = booleanPreferencesKey("follow_system_theme")
 
-        val SYNC_INTERVAL = intPreferencesKey("sync_interval_minutes")
-        val WIFI_ONLY = booleanPreferencesKey("wifi_only_sync")
         val MANIFEST_ETAG = stringPreferencesKey("manifest_etag")
-        val LAST_SYNC_MS = longPreferencesKey("last_sync_epoch_ms")
         val LAST_SYNC_VERSION = stringPreferencesKey("last_sync_version")
-        val LAST_SYNC_NEW_COUNT = intPreferencesKey("last_sync_new_items_count")
-        val LAST_SYNC_STATUS = stringPreferencesKey("last_sync_status")
+
+        val WALLPAPER_USE_PHOTO = booleanPreferencesKey("wallpaper_use_custom_photo")
+        val WALLPAPER_IMAGE_URI = stringPreferencesKey("wallpaper_image_uri")
+        val WALLPAPER_FONT_SIZE = floatPreferencesKey("wallpaper_font_size_sp")
+        val WALLPAPER_OPACITY = floatPreferencesKey("wallpaper_text_opacity")
+        val WALLPAPER_ALIGNMENT = stringPreferencesKey("wallpaper_alignment")
+        val WALLPAPER_CYCLE_SEC = intPreferencesKey("wallpaper_cycle_seconds")
+        val WALLPAPER_SHOW_SOURCE = booleanPreferencesKey("wallpaper_show_source")
 
         val PERIODIC_ENABLED = booleanPreferencesKey("periodic_reminder_enabled")
         val PERIODIC_INTERVAL = intPreferencesKey("periodic_interval_minutes")
@@ -134,13 +146,18 @@ class SettingsDataStore(private val context: Context) {
             } ?: AzkareThemeId.ANDALUSIAN_PARCHMENT,
             followSystemTheme = prefs[Keys.FOLLOW_SYSTEM] ?: false,
 
-            syncIntervalMinutes = prefs[Keys.SYNC_INTERVAL] ?: 60,
-            wifiOnlySync = prefs[Keys.WIFI_ONLY] ?: false,
             manifestEtag = prefs[Keys.MANIFEST_ETAG] ?: "",
-            lastSyncEpochMs = prefs[Keys.LAST_SYNC_MS] ?: 0L,
             lastSyncVersion = prefs[Keys.LAST_SYNC_VERSION] ?: "1.0.0",
-            lastSyncNewItemsCount = prefs[Keys.LAST_SYNC_NEW_COUNT] ?: 0,
-            lastSyncStatus = prefs[Keys.LAST_SYNC_STATUS] ?: "جاهز للمزامنة",
+
+            wallpaperUseCustomPhoto = prefs[Keys.WALLPAPER_USE_PHOTO] ?: false,
+            wallpaperImageUri = prefs[Keys.WALLPAPER_IMAGE_URI] ?: "",
+            wallpaperFontSizeSp = (prefs[Keys.WALLPAPER_FONT_SIZE] ?: 22f).coerceIn(14f, 40f),
+            wallpaperTextOpacity = (prefs[Keys.WALLPAPER_OPACITY] ?: 0.94f).coerceIn(0.3f, 1.0f),
+            wallpaperAlignment = prefs[Keys.WALLPAPER_ALIGNMENT]?.let {
+                runCatching { WallpaperVerticalAlignment.valueOf(it) }.getOrNull()
+            } ?: WallpaperVerticalAlignment.CENTER,
+            wallpaperCycleSeconds = prefs[Keys.WALLPAPER_CYCLE_SEC] ?: 60,
+            wallpaperShowSource = prefs[Keys.WALLPAPER_SHOW_SOURCE] ?: true,
 
             periodicReminderEnabled = prefs[Keys.PERIODIC_ENABLED] ?: false,
             periodicIntervalMinutes = prefs[Keys.PERIODIC_INTERVAL] ?: 60,
@@ -179,13 +196,16 @@ class SettingsDataStore(private val context: Context) {
             prefs[Keys.THEME_ID] = updated.themeId.name
             prefs[Keys.FOLLOW_SYSTEM] = updated.followSystemTheme
 
-            prefs[Keys.SYNC_INTERVAL] = updated.syncIntervalMinutes
-            prefs[Keys.WIFI_ONLY] = updated.wifiOnlySync
             prefs[Keys.MANIFEST_ETAG] = updated.manifestEtag
-            prefs[Keys.LAST_SYNC_MS] = updated.lastSyncEpochMs
             prefs[Keys.LAST_SYNC_VERSION] = updated.lastSyncVersion
-            prefs[Keys.LAST_SYNC_NEW_COUNT] = updated.lastSyncNewItemsCount
-            prefs[Keys.LAST_SYNC_STATUS] = updated.lastSyncStatus
+
+            prefs[Keys.WALLPAPER_USE_PHOTO] = updated.wallpaperUseCustomPhoto
+            prefs[Keys.WALLPAPER_IMAGE_URI] = updated.wallpaperImageUri
+            prefs[Keys.WALLPAPER_FONT_SIZE] = updated.wallpaperFontSizeSp
+            prefs[Keys.WALLPAPER_OPACITY] = updated.wallpaperTextOpacity
+            prefs[Keys.WALLPAPER_ALIGNMENT] = updated.wallpaperAlignment.name
+            prefs[Keys.WALLPAPER_CYCLE_SEC] = updated.wallpaperCycleSeconds
+            prefs[Keys.WALLPAPER_SHOW_SOURCE] = updated.wallpaperShowSource
 
             prefs[Keys.PERIODIC_ENABLED] = updated.periodicReminderEnabled
             prefs[Keys.PERIODIC_INTERVAL] = updated.periodicIntervalMinutes
@@ -203,18 +223,10 @@ class SettingsDataStore(private val context: Context) {
         }
     }
 
-    suspend fun updateSyncMetadata(
-        etag: String,
-        version: String,
-        newItemsCount: Int,
-        status: String
-    ) {
+    suspend fun updateInternalSyncMetadata(etag: String, version: String) {
         context.dataStore.edit { prefs ->
             prefs[Keys.MANIFEST_ETAG] = etag
-            prefs[Keys.LAST_SYNC_MS] = System.currentTimeMillis()
             prefs[Keys.LAST_SYNC_VERSION] = version
-            prefs[Keys.LAST_SYNC_NEW_COUNT] = newItemsCount
-            prefs[Keys.LAST_SYNC_STATUS] = status
         }
     }
 }

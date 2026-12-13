@@ -7,6 +7,7 @@ import android.provider.OpenableColumns
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.core.content.res.ResourcesCompat
 import com.arcalc.azkare.R
 import java.io.File
 
@@ -65,6 +66,26 @@ object ArabicFonts {
         }
     }
 
+    fun resolveTypeface(context: Context, fontKey: String, customFontPath: String): Typeface {
+        if (fontKey == "custom" && customFontPath.isNotBlank()) {
+            val file = File(customFontPath)
+            if (file.exists() && file.canRead()) {
+                val tf = runCatching { Typeface.createFromFile(file) }.getOrNull()
+                if (tf != null) return tf
+            }
+        }
+        val resId = when (fontKey) {
+            "amiri" -> R.font.amiri_regular
+            "amiri_quran" -> R.font.amiri_quran
+            "scheherazade" -> R.font.scheherazade_new_regular
+            "cairo" -> R.font.cairo_regular
+            "ibm_plex" -> R.font.ibm_plex_sans_arabic_regular
+            "noto_naskh" -> R.font.noto_naskh_arabic_regular
+            else -> R.font.amiri_regular
+        }
+        return runCatching { ResourcesCompat.getFont(context, resId) }.getOrNull() ?: Typeface.DEFAULT
+    }
+
     fun importCustomFont(context: Context, uri: Uri): Result<Pair<String, String>> {
         return runCatching {
             val fileName = queryDisplayName(context, uri) ?: "custom_font_${System.currentTimeMillis()}.ttf"
@@ -81,7 +102,6 @@ object ArabicFonts {
                 dest.outputStream().use { output -> input.copyTo(output) }
             } ?: error("تعذر فتح ملف الخط")
 
-            // Verify Android can actually parse the font file
             val tf = Typeface.createFromFile(dest)
             require(tf != null) { "ملف الخط غير صالح" }
             dest.absolutePath to fileName.substringBeforeLast('.')

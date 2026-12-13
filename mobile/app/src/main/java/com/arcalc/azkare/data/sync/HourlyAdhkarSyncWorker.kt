@@ -19,38 +19,30 @@ class HourlyAdhkarSyncWorker(
 
     override suspend fun doWork(): Result {
         val container = (applicationContext as AzkareApp).container
-        return when (container.repoSyncManager.syncNow(isForegroundOrManual = false)) {
-            is SyncResult.Success, is SyncResult.UpToDate -> Result.success()
-            is SyncResult.Deferred -> Result.success()
+        return when (container.repoSyncManager.syncNow()) {
+            is SyncResult.Success, is SyncResult.UpToDate, is SyncResult.Deferred -> Result.success()
             is SyncResult.Error -> Result.retry()
         }
     }
 
     companion object {
-        private const val UNIQUE_WORK_NAME = "azkare_hourly_ota_sync"
+        const val MANDATORY_24H_WORK_NAME = "azkare_mandatory_24h_repo_sync"
 
-        fun schedule(context: Context, intervalMinutes: Int, wifiOnly: Boolean) {
+        fun scheduleMandatory24h(context: Context) {
             val wm = WorkManager.getInstance(context)
-            if (intervalMinutes <= 0) {
-                wm.cancelUniqueWork(UNIQUE_WORK_NAME)
-                return
-            }
-
-            val safeInterval = intervalMinutes.coerceAtLeast(15).toLong()
             val constraints = Constraints.Builder()
-                .setRequiredNetworkType(if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED)
-                .setRequiresBatteryNotLow(true)
+                .setRequiredNetworkType(NetworkType.CONNECTED)
                 .build()
 
             val request = PeriodicWorkRequestBuilder<HourlyAdhkarSyncWorker>(
-                safeInterval, TimeUnit.MINUTES
+                24, TimeUnit.HOURS
             )
                 .setConstraints(constraints)
-                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 5, TimeUnit.MINUTES)
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.MINUTES)
                 .build()
 
             wm.enqueueUniquePeriodicWork(
-                UNIQUE_WORK_NAME,
+                MANDATORY_24H_WORK_NAME,
                 ExistingPeriodicWorkPolicy.UPDATE,
                 request
             )
