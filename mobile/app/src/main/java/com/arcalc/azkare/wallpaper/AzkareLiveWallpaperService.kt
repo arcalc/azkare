@@ -1,9 +1,12 @@
 package com.arcalc.azkare.wallpaper
 
+import android.app.KeyguardManager
+import android.app.WallpaperManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -29,7 +32,11 @@ import androidx.compose.ui.graphics.toArgb
 import com.arcalc.azkare.AzkareApp
 import com.arcalc.azkare.data.local.DhikrEntity
 import com.arcalc.azkare.data.preferences.AzkareSettings
-import com.arcalc.azkare.data.preferences.WallpaperVerticalAlignment
+import com.arcalc.azkare.data.preferences.SettingsDataStore
+import com.arcalc.azkare.data.preferences.WallpaperAutoPreset
+import com.arcalc.azkare.data.preferences.WallpaperCategoryFilter
+import com.arcalc.azkare.data.preferences.WallpaperPositionMode
+import com.arcalc.azkare.data.preferences.WallpaperScreenProfile
 import com.arcalc.azkare.ui.theme.ArabicFonts
 import com.arcalc.azkare.ui.theme.paletteForTheme
 import kotlinx.coroutines.CoroutineScope
@@ -39,6 +46,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
+import kotlin.random.Random
 
 class AzkareLiveWallpaperService : WallpaperService() {
 
@@ -49,16 +58,40 @@ class AzkareLiveWallpaperService : WallpaperService() {
         private val engineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         private val handler = Handler(Looper.getMainLooper())
         private val app by lazy { applicationContext as AzkareApp }
+        private val statePrefs: SharedPreferences by lazy {
+            applicationContext.getSharedPreferences(
+                SettingsDataStore.WALLPAPER_STATE_PREFS,
+                Context.MODE_PRIVATE
+            )
+        }
+        private val keyguardManager by lazy {
+            applicationContext.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+        }
 
         private var currentSettings = AzkareSettings()
-        private var adhkarList: List<DhikrEntity> = emptyList()
-        private var currentIndex = 0
+        private var allAdhkarList: List<DhikrEntity> = emptyList()
+
+        private var homeIndex = 0
+        private var homeLastRotatedMs = 0L
+        private var lockIndex = 0
+        private var lockLastRotatedMs = 0L
+        private var antiBurnInStep = 0
+
         private var isVisibleEngine = false
         private var surfaceWidth = 0
         private var surfaceHeight = 0
 
-        private var cachedBitmapUri: String = ""
-        private var cachedBitmap: Bitmap? = null
+        private var currentXOffset = 0.5f
+        private var lastLauncherPage = -1
+
+        private var fadeAlphaMultiplier = 1f
+        private var fadeStartMs = 0L
+        private val fadeDurationMs = 240L
+
+        private var cachedHomeUri: String = ""
+        private var cachedHomeBitmap: Bitmap? = null
+        private var cachedLockUri: String = ""
+        private var cachedLockBitmap: Bitmap? = null
 
         private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val scrimPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -68,15 +101,57 @@ class AzkareLiveWallpaperService : WallpaperService() {
         private val cycleRunnable = object : Runnable {
             override fun run() {
                 if (!isVisibleEngine) return
-                advanceDhikr()
-                scheduleNextCycleIfEnabled()
+                val isLock = isCurrentlyLockScreen()
+                advanceDhikr(isLock = isLock, withCrossfade = true)
+                scheduleNextCycleIfEnabled(isLock)
             }
         }
 
-        private val unlockReceiver = object : BroadcastReceiver() {
+        private val fadeRunnable = object : Runnable {
+            override fun run() {
+                if (!isVisibleEngine) {
+                    fadeAlphaMultiplier = 1f
+                    return
+                }
+                val elapsed = System.currentTimeMillis() - fadeStartMs
+                if (elapsed >= fadeDurationMs) {
+                    fadeAlphaMultiplier = 1f
+                    drawFrame()
+                } else {
+                    val t = (elapsed.toFloat() / fadeDurationMs.toFloat()).coerceIn(0f, 1f)
+                    fadeAlphaMultiplier = 0.15f + 0.85f * t
+                    drawFrame()
+                    handler.postDelayed(this, 16L)
+                }
+            }
+        }
+
+        private val unlockAndScreenReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
-                if (intent?.action == Intent.ACTION_USER_PRESENT) {
-                    advanceDhikr()
+                when (intent?.action) {
+                    Intent.ACTION_USER_PRESENT -> {
+                        // Device unlocked -> rotate Home profile (and Lock if not separated)
+                        advanceDhikr(isLock = false, withCrossfade = true)
+                        if (currentSettings.lockScreenSeparateEnabled) {
+                            advanceDhikr(isLock = true, withCrossfade = false)
+                        }
+                    }
+                    Intent.ACTION_SCREEN_ON -> {
+                        val isLock = isCurrentlyLockScreen()
+                        checkElapsedRotation(isLock)
+                        if (isVisibleEngine) {
+                            drawFrame()
+                        }
+                    }
+                }
+            }
+        }
+
+        private val prefChangeListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == SettingsDataStore.KEY_WALLPAPER_SETTINGS_PING) {
+                engineScope.launch {
+                    val latest = app.container.settingsStore.getCurrent()
+                    applyUpdatedSettings(latest)
                 }
             }
         }
@@ -85,7 +160,7 @@ class AzkareLiveWallpaperService : WallpaperService() {
             this@AzkareLiveWallpaperService,
             object : GestureDetector.SimpleOnGestureListener() {
                 override fun onDoubleTap(e: MotionEvent): Boolean {
-                    advanceDhikr()
+                    advanceDhikr(isLock = isCurrentlyLockScreen(), withCrossfade = true)
                     return true
                 }
             }
@@ -94,33 +169,46 @@ class AzkareLiveWallpaperService : WallpaperService() {
         override fun onCreate(surfaceHolder: SurfaceHolder) {
             super.onCreate(surfaceHolder)
             setTouchEventsEnabled(true)
+            loadPersistedRotationState()
 
-            val filter = IntentFilter(Intent.ACTION_USER_PRESENT)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                registerReceiver(unlockReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-            } else {
-                registerReceiver(unlockReceiver, filter)
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_USER_PRESENT)
+                addAction(Intent.ACTION_SCREEN_ON)
             }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(unlockAndScreenReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                registerReceiver(unlockAndScreenReceiver, filter)
+            }
+            statePrefs.registerOnSharedPreferenceChangeListener(prefChangeListener)
 
             engineScope.launch {
                 app.container.repoSyncManager.seedFromAssetsIfEmpty()
-                adhkarList = withContext(Dispatchers.IO) { app.container.dao.getAllDhikrOnce() }
-                drawFrame()
+                allAdhkarList = withContext(Dispatchers.IO) { app.container.dao.getAllDhikrOnce() }
+                val latest = app.container.settingsStore.getCurrent()
+                applyUpdatedSettings(latest)
             }
 
             engineScope.launch {
                 app.container.settingsStore.settingsFlow.collectLatest { settings ->
-                    val uriChanged = settings.wallpaperImageUri != cachedBitmapUri ||
-                        settings.wallpaperUseCustomPhoto != currentSettings.wallpaperUseCustomPhoto
-                    currentSettings = settings
-                    if (uriChanged) {
-                        loadCustomBitmapIfNeeded()
-                    }
-                    if (isVisibleEngine) {
-                        scheduleNextCycleIfEnabled()
-                        drawFrame()
-                    }
+                    applyUpdatedSettings(settings)
                 }
+            }
+        }
+
+        private suspend fun applyUpdatedSettings(settings: AzkareSettings) {
+            val homeUriChanged = settings.homeWallpaper.imageUri != cachedHomeUri ||
+                settings.homeWallpaper.useCustomPhoto != currentSettings.homeWallpaper.useCustomPhoto
+            val lockUriChanged = settings.lockWallpaper.imageUri != cachedLockUri ||
+                settings.lockWallpaper.useCustomPhoto != currentSettings.lockWallpaper.useCustomPhoto
+            currentSettings = settings
+            if (homeUriChanged || lockUriChanged) {
+                loadCustomBitmapsIfNeeded()
+            }
+            if (isVisibleEngine) {
+                val isLock = isCurrentlyLockScreen()
+                scheduleNextCycleIfEnabled(isLock)
+                drawFrame()
             }
         }
 
@@ -129,7 +217,7 @@ class AzkareLiveWallpaperService : WallpaperService() {
             surfaceWidth = width
             surfaceHeight = height
             engineScope.launch {
-                loadCustomBitmapIfNeeded()
+                loadCustomBitmapsIfNeeded()
                 drawFrame()
             }
         }
@@ -138,18 +226,47 @@ class AzkareLiveWallpaperService : WallpaperService() {
             super.onVisibilityChanged(visible)
             isVisibleEngine = visible
             if (visible) {
-                if (adhkarList.isEmpty()) {
+                val isLock = isCurrentlyLockScreen()
+                if (allAdhkarList.isEmpty()) {
                     engineScope.launch {
-                        adhkarList = withContext(Dispatchers.IO) { app.container.dao.getAllDhikrOnce() }
+                        allAdhkarList = withContext(Dispatchers.IO) { app.container.dao.getAllDhikrOnce() }
+                        checkElapsedRotation(isLock)
                         drawFrame()
+                        scheduleNextCycleIfEnabled(isLock)
                     }
                 } else {
+                    checkElapsedRotation(isLock)
                     drawFrame()
+                    scheduleNextCycleIfEnabled(isLock)
                 }
-                scheduleNextCycleIfEnabled()
             } else {
                 // Zero battery drain when hidden or screen off
                 handler.removeCallbacks(cycleRunnable)
+                handler.removeCallbacks(fadeRunnable)
+                fadeAlphaMultiplier = 1f
+            }
+        }
+
+        override fun onOffsetsChanged(
+            xOffset: Float,
+            yOffset: Float,
+            xOffsetStep: Float,
+            yOffsetStep: Float,
+            xPixelOffset: Int,
+            yPixelOffset: Int
+        ) {
+            super.onOffsetsChanged(xOffset, yOffset, xOffsetStep, yOffsetStep, xPixelOffset, yPixelOffset)
+            if (isCurrentlyLockScreen() || !currentSettings.wallpaperMultiPageEnabled) return
+
+            currentXOffset = xOffset.coerceIn(0f, 1f)
+            if (xOffsetStep > 0.01f && xOffsetStep < 0.99f) {
+                val page = (xOffset / xOffsetStep).roundToInt()
+                if (lastLauncherPage != -1 && page != lastLauncherPage) {
+                    advanceDhikr(isLock = false, withCrossfade = false)
+                }
+                lastLauncherPage = page
+            } else if (isVisibleEngine) {
+                drawFrame()
             }
         }
 
@@ -160,46 +277,163 @@ class AzkareLiveWallpaperService : WallpaperService() {
 
         override fun onDestroy() {
             handler.removeCallbacks(cycleRunnable)
-            runCatching { unregisterReceiver(unlockReceiver) }
-            cachedBitmap?.recycle()
-            cachedBitmap = null
+            handler.removeCallbacks(fadeRunnable)
+            runCatching { unregisterReceiver(unlockAndScreenReceiver) }
+            runCatching { statePrefs.unregisterOnSharedPreferenceChangeListener(prefChangeListener) }
+            cachedHomeBitmap?.recycle()
+            cachedHomeBitmap = null
+            cachedLockBitmap?.recycle()
+            cachedLockBitmap = null
             engineScope.cancel()
             super.onDestroy()
         }
 
-        private fun advanceDhikr() {
-            if (adhkarList.isEmpty()) return
-            currentIndex = (currentIndex + 1) % adhkarList.size
-            if (isVisibleEngine) {
-                drawFrame()
+        private fun isCurrentlyLockScreen(): Boolean {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                val flags = wallpaperFlags
+                if (flags == WallpaperManager.FLAG_LOCK) return true
+                if (flags == WallpaperManager.FLAG_SYSTEM && keyguardManager?.isKeyguardLocked != true) {
+                    return false
+                }
+            }
+            return keyguardManager?.isKeyguardLocked == true
+        }
+
+        private fun activeProfile(isLock: Boolean): WallpaperScreenProfile {
+            return if (currentSettings.lockScreenSeparateEnabled && isLock) {
+                currentSettings.lockWallpaper
+            } else {
+                currentSettings.homeWallpaper
             }
         }
 
-        private fun scheduleNextCycleIfEnabled() {
+        private fun filteredAdhkar(profile: WallpaperScreenProfile): List<DhikrEntity> {
+            if (allAdhkarList.isEmpty()) return emptyList()
+            val allowed = profile.categoryFilter.categoryIds
+            if (allowed.isEmpty()) return allAdhkarList
+            val filtered = allAdhkarList.filter { it.categoryId in allowed }
+            return filtered.ifEmpty { allAdhkarList }
+        }
+
+        private fun loadPersistedRotationState() {
+            val now = System.currentTimeMillis()
+            homeIndex = statePrefs.getInt("home_index", 0).coerceAtLeast(0)
+            homeLastRotatedMs = statePrefs.getLong("home_last_rotated_ms", now)
+            lockIndex = statePrefs.getInt("lock_index", 0).coerceAtLeast(0)
+            lockLastRotatedMs = statePrefs.getLong("lock_last_rotated_ms", now)
+            antiBurnInStep = statePrefs.getInt("anti_burn_in_step", 0).coerceAtLeast(0)
+        }
+
+        private fun persistRotationState() {
+            statePrefs.edit()
+                .putInt("home_index", homeIndex)
+                .putLong("home_last_rotated_ms", homeLastRotatedMs)
+                .putInt("lock_index", lockIndex)
+                .putLong("lock_last_rotated_ms", lockLastRotatedMs)
+                .putInt("anti_burn_in_step", antiBurnInStep)
+                .apply()
+        }
+
+        private fun checkElapsedRotation(isLock: Boolean) {
+            val profile = activeProfile(isLock)
+            val intervalSec = profile.cycleSeconds
+            if (intervalSec <= 0) return
+
+            val lastMs = if (isLock && currentSettings.lockScreenSeparateEnabled) lockLastRotatedMs else homeLastRotatedMs
+            val now = System.currentTimeMillis()
+            if (now - lastMs >= intervalSec * 1000L) {
+                advanceDhikr(isLock = isLock, withCrossfade = false)
+            }
+        }
+
+        private fun advanceDhikr(isLock: Boolean, withCrossfade: Boolean) {
+            val useLockSlot = isLock && currentSettings.lockScreenSeparateEnabled
+            val profile = activeProfile(isLock)
+            val pool = filteredAdhkar(profile)
+            if (pool.isEmpty()) return
+
+            val currentIdx = (if (useLockSlot) lockIndex else homeIndex) % pool.size
+            val nextIdx = if (profile.shuffleMode && pool.size > 1) {
+                var candidate = Random.nextInt(pool.size)
+                if (candidate == currentIdx) {
+                    candidate = (currentIdx + 1) % pool.size
+                }
+                candidate
+            } else {
+                (currentIdx + 1) % pool.size
+            }
+
+            val now = System.currentTimeMillis()
+            if (useLockSlot) {
+                lockIndex = nextIdx
+                lockLastRotatedMs = now
+            } else {
+                homeIndex = nextIdx
+                homeLastRotatedMs = now
+            }
+            antiBurnInStep = (antiBurnInStep + 1) % 4
+            persistRotationState()
+
+            if (isVisibleEngine) {
+                if (withCrossfade) {
+                    startCrossfade()
+                } else {
+                    drawFrame()
+                }
+            }
+        }
+
+        private fun startCrossfade() {
+            handler.removeCallbacks(fadeRunnable)
+            fadeStartMs = System.currentTimeMillis()
+            fadeAlphaMultiplier = 0.15f
+            handler.post(fadeRunnable)
+        }
+
+        private fun scheduleNextCycleIfEnabled(isLock: Boolean) {
             handler.removeCallbacks(cycleRunnable)
-            val sec = currentSettings.wallpaperCycleSeconds
+            val sec = activeProfile(isLock).cycleSeconds
             if (isVisibleEngine && sec > 0) {
                 handler.postDelayed(cycleRunnable, sec * 1000L)
             }
         }
 
-        private suspend fun loadCustomBitmapIfNeeded() {
-            val uriStr = currentSettings.wallpaperImageUri
-            if (!currentSettings.wallpaperUseCustomPhoto || uriStr.isBlank()) {
-                cachedBitmapUri = ""
-                cachedBitmap?.recycle()
-                cachedBitmap = null
-                return
+        private suspend fun loadCustomBitmapsIfNeeded() {
+            val reqW = surfaceWidth.coerceAtLeast(1080)
+            val reqH = surfaceHeight.coerceAtLeast(1920)
+
+            // Home bitmap
+            val homeProfile = currentSettings.homeWallpaper
+            if (!homeProfile.useCustomPhoto || homeProfile.imageUri.isBlank()) {
+                cachedHomeUri = ""
+                cachedHomeBitmap?.recycle()
+                cachedHomeBitmap = null
+            } else if (homeProfile.imageUri != cachedHomeUri || cachedHomeBitmap == null || cachedHomeBitmap!!.isRecycled) {
+                val bmp = withContext(Dispatchers.IO) {
+                    decodeSampledBitmap(Uri.parse(homeProfile.imageUri), reqW, reqH)
+                }
+                cachedHomeBitmap?.recycle()
+                cachedHomeBitmap = bmp
+                cachedHomeUri = homeProfile.imageUri
             }
-            if (uriStr == cachedBitmapUri && cachedBitmap != null && !cachedBitmap!!.isRecycled) {
-                return
+
+            // Lock bitmap
+            val lockProfile = currentSettings.lockWallpaper
+            if (!currentSettings.lockScreenSeparateEnabled || !lockProfile.useCustomPhoto || lockProfile.imageUri.isBlank()) {
+                cachedLockUri = ""
+                cachedLockBitmap?.recycle()
+                cachedLockBitmap = null
+            } else if (lockProfile.imageUri == homeProfile.imageUri && cachedHomeBitmap != null) {
+                cachedLockUri = lockProfile.imageUri
+                cachedLockBitmap = null // reuse home bitmap
+            } else if (lockProfile.imageUri != cachedLockUri || cachedLockBitmap == null || cachedLockBitmap!!.isRecycled) {
+                val bmp = withContext(Dispatchers.IO) {
+                    decodeSampledBitmap(Uri.parse(lockProfile.imageUri), reqW, reqH)
+                }
+                cachedLockBitmap?.recycle()
+                cachedLockBitmap = bmp
+                cachedLockUri = lockProfile.imageUri
             }
-            val loaded = withContext(Dispatchers.IO) {
-                decodeSampledBitmap(Uri.parse(uriStr), surfaceWidth.coerceAtLeast(1080), surfaceHeight.coerceAtLeast(1920))
-            }
-            cachedBitmap?.recycle()
-            cachedBitmap = loaded
-            cachedBitmapUri = uriStr
         }
 
         private fun decodeSampledBitmap(uri: Uri, reqW: Int, reqH: Int): Bitmap? {
@@ -235,13 +469,19 @@ class AzkareLiveWallpaperService : WallpaperService() {
         }
 
         private fun renderToCanvas(canvas: Canvas, w: Int, h: Int) {
+            val isLock = isCurrentlyLockScreen()
+            val profile = activeProfile(isLock)
             val palette = paletteForTheme(currentSettings.themeId)
-            val customBmp = cachedBitmap
+
+            val customBmp = if (isLock && currentSettings.lockScreenSeparateEnabled) {
+                if (profile.imageUri == currentSettings.homeWallpaper.imageUri) cachedHomeBitmap else cachedLockBitmap
+            } else {
+                cachedHomeBitmap
+            }
 
             // 1. Background Layer (Custom Photo or Active Azkare Theme)
-            if (currentSettings.wallpaperUseCustomPhoto && customBmp != null && !customBmp.isRecycled) {
+            if (profile.useCustomPhoto && customBmp != null && !customBmp.isRecycled) {
                 drawCenterCroppedBitmap(canvas, customBmp, w, h)
-                // Subtle dark vignette for legibility
                 bgPaint.shader = null
                 bgPaint.color = Color.argb(65, 0, 0, 0)
                 canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), bgPaint)
@@ -256,20 +496,27 @@ class AzkareLiveWallpaperService : WallpaperService() {
                 bgPaint.shader = null
             }
 
-            val dhikr = adhkarList.getOrNull(currentIndex) ?: return
-            val displayText = if (currentSettings.showTashkeel) dhikr.arabicText else dhikr.plainText
+            val pool = filteredAdhkar(profile)
+            if (pool.isEmpty()) return
+            val idx = (if (isLock && currentSettings.lockScreenSeparateEnabled) lockIndex else homeIndex) % pool.size
+            val dhikr = pool.getOrNull(idx) ?: return
+
+            val displayText = if (profile.showTashkeel) dhikr.arabicText else dhikr.plainText
             val dm = resources.displayMetrics
-            val horizontalMargin = dp(24f, dm)
-            val cardPadding = dp(20f, dm)
-            val maxTextWidth = (w - (horizontalMargin * 2) - (cardPadding * 2)).toInt().coerceAtLeast(100)
+            val sideMargin = dp(12f, dm)
+            val cardPadding = dp(18f, dm)
+            val boxWidth = (w * profile.maxWidthPercent.coerceIn(0.60f, 0.96f))
+                .coerceAtMost(w - sideMargin * 2)
+            val maxTextWidth = (boxWidth - cardPadding * 2).toInt().coerceAtLeast(100)
 
             val typeface = ArabicFonts.resolveTypeface(
                 this@AzkareLiveWallpaperService,
-                currentSettings.fontKey,
+                profile.fontKey,
                 currentSettings.customFontPath
             )
-            val alphaInt = (currentSettings.wallpaperTextOpacity * 255).toInt().coerceIn(60, 255)
-            val mainTextColor = if (currentSettings.wallpaperUseCustomPhoto) {
+            val effectiveAlpha = (profile.textOpacity * fadeAlphaMultiplier).coerceIn(0.05f, 1.0f)
+            val alphaInt = (effectiveAlpha * 255).toInt().coerceIn(20, 255)
+            val mainTextColor = if (profile.useCustomPhoto) {
                 Color.argb(alphaInt, 250, 248, 240)
             } else {
                 val c = palette.textPrimary.toArgb()
@@ -278,9 +525,9 @@ class AzkareLiveWallpaperService : WallpaperService() {
 
             textPaint.apply {
                 this.typeface = typeface
-                textSize = sp(currentSettings.wallpaperFontSizeSp, dm)
+                textSize = sp(profile.fontSizeSp, dm)
                 color = mainTextColor
-                setShadowLayer(6f, 0f, 2f, Color.argb(140, 0, 0, 0))
+                setShadowLayer(6f, 0f, 2f, Color.argb((140 * fadeAlphaMultiplier).toInt(), 0, 0, 0))
             }
 
             val mainLayout = StaticLayout.Builder.obtain(
@@ -291,19 +538,19 @@ class AzkareLiveWallpaperService : WallpaperService() {
                 .setIncludePad(false)
                 .build()
 
-            val showSource = currentSettings.wallpaperShowSource && dhikr.virtueOrSource.isNotBlank()
+            val showSource = profile.showSource && dhikr.virtueOrSource.isNotBlank()
             val sourceLayout = if (showSource) {
-                val srcColor = if (currentSettings.wallpaperUseCustomPhoto) {
-                    Color.argb((alphaInt * 0.82f).toInt(), 225, 225, 225)
+                val srcColor = if (profile.useCustomPhoto) {
+                    Color.argb((alphaInt * 0.85f).toInt(), 225, 225, 225)
                 } else {
                     val c = palette.primary.toArgb()
                     Color.argb(alphaInt, Color.red(c), Color.green(c), Color.blue(c))
                 }
                 sourcePaint.apply {
                     this.typeface = typeface
-                    textSize = sp((currentSettings.wallpaperFontSizeSp * 0.58f).coerceAtLeast(12f), dm)
+                    textSize = sp((profile.fontSizeSp * 0.58f).coerceAtLeast(12f), dm)
                     color = srcColor
-                    setShadowLayer(4f, 0f, 1f, Color.argb(120, 0, 0, 0))
+                    setShadowLayer(4f, 0f, 1f, Color.argb((120 * fadeAlphaMultiplier).toInt(), 0, 0, 0))
                 }
                 StaticLayout.Builder.obtain(
                     dhikr.virtueOrSource, 0, dhikr.virtueOrSource.length, sourcePaint, maxTextWidth
@@ -318,39 +565,69 @@ class AzkareLiveWallpaperService : WallpaperService() {
             val totalContentHeight = mainLayout.height + spacingBetween + (sourceLayout?.height ?: 0)
             val boxHeight = totalContentHeight + cardPadding * 2
 
-            // Safe top/bottom bounds avoiding status bar and launcher dock
-            val safeTop = dp(88f, dm)
-            val safeBottom = h - dp(128f, dm)
-            val availableH = (safeBottom - safeTop).coerceAtLeast(boxHeight)
+            // Compute X/Y percentages based on Automatic vs Manual mode
+            val (targetX, targetY) = resolveTargetPosition(profile, isLock)
 
-            val boxTop = when (currentSettings.wallpaperAlignment) {
-                WallpaperVerticalAlignment.TOP -> safeTop
-                WallpaperVerticalAlignment.CENTER -> safeTop + (availableH - boxHeight) / 2f
-                WallpaperVerticalAlignment.BOTTOM -> (safeBottom - boxHeight).coerceAtLeast(safeTop)
-            }
+            val parallaxShift = if (!isLock && currentSettings.wallpaperMultiPageEnabled) {
+                (currentXOffset - 0.5f) * dp(24f, dm)
+            } else 0f
+
+            val safeTop = dp(56f, dm)
+            val safeBottom = h - dp(80f, dm)
+            val boxLeft = ((w * targetX) - (boxWidth / 2f) + parallaxShift)
+                .coerceIn(sideMargin, (w - sideMargin - boxWidth).coerceAtLeast(sideMargin))
+            val boxTop = ((h * targetY) - (boxHeight / 2f))
+                .coerceIn(safeTop, (safeBottom - boxHeight).coerceAtLeast(safeTop))
 
             val boxRect = RectF(
-                horizontalMargin,
+                boxLeft,
                 boxTop,
-                w - horizontalMargin,
+                boxLeft + boxWidth,
                 boxTop + boxHeight
             )
 
             // Soft translucent scrim behind text for high legibility over any wallpaper
-            val scrimAlpha = if (currentSettings.wallpaperUseCustomPhoto) 115 else 75
-            val scrimBase = if (currentSettings.wallpaperUseCustomPhoto) Color.BLACK else palette.surface.toArgb()
-            scrimPaint.color = Color.argb(scrimAlpha, Color.red(scrimBase), Color.green(scrimBase), Color.blue(scrimBase))
-            val corner = dp(20f, dm)
-            canvas.drawRoundRect(boxRect, corner, corner, scrimPaint)
+            val scrimAlpha = (profile.scrimOpacity * fadeAlphaMultiplier * 255).toInt().coerceIn(0, 230)
+            if (scrimAlpha > 0) {
+                val scrimBase = if (profile.useCustomPhoto) Color.BLACK else palette.surface.toArgb()
+                scrimPaint.color = Color.argb(scrimAlpha, Color.red(scrimBase), Color.green(scrimBase), Color.blue(scrimBase))
+                val corner = dp(20f, dm)
+                canvas.drawRoundRect(boxRect, corner, corner, scrimPaint)
+            }
 
             canvas.save()
-            canvas.translate(horizontalMargin + cardPadding, boxTop + cardPadding)
+            canvas.translate(boxLeft + cardPadding, boxTop + cardPadding)
             mainLayout.draw(canvas)
             if (sourceLayout != null) {
                 canvas.translate(0f, mainLayout.height + spacingBetween)
                 sourceLayout.draw(canvas)
             }
             canvas.restore()
+        }
+
+        private fun resolveTargetPosition(profile: WallpaperScreenProfile, isLock: Boolean): Pair<Float, Float> {
+            if (profile.positionMode == WallpaperPositionMode.MANUAL) {
+                return profile.xPercent.coerceIn(0.05f, 0.95f) to profile.yPercent.coerceIn(0.10f, 0.90f)
+            }
+            return when (profile.autoPreset) {
+                WallpaperAutoPreset.SMART_AUTO_SAFE -> {
+                    0.50f to (if (isLock) 0.56f else 0.48f)
+                }
+                WallpaperAutoPreset.BELOW_TOP_WIDGET -> {
+                    0.50f to (if (isLock) 0.54f else 0.36f)
+                }
+                WallpaperAutoPreset.ABOVE_APP_DOCK -> {
+                    0.50f to (if (isLock) 0.68f else 0.64f)
+                }
+                WallpaperAutoPreset.ANTI_BURN_IN -> {
+                    val offsets = if (isLock) {
+                        listOf(0.50f to 0.54f, 0.48f to 0.58f, 0.52f to 0.56f, 0.50f to 0.62f)
+                    } else {
+                        listOf(0.50f to 0.46f, 0.48f to 0.52f, 0.52f to 0.50f, 0.50f to 0.58f)
+                    }
+                    offsets[antiBurnInStep % offsets.size]
+                }
+            }
         }
 
         private fun drawCenterCroppedBitmap(canvas: Canvas, bitmap: Bitmap, w: Int, h: Int) {

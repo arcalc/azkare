@@ -30,11 +30,48 @@ enum class AzkareThemeId(val titleAr: String, val titleEn: String, val isDark: B
     SOFT_DAYLIGHT("ورق نهاري ناعم", "Soft Daylight Paper", false)
 }
 
-enum class WallpaperVerticalAlignment(val labelAr: String) {
-    TOP("أعلى الشاشة"),
-    CENTER("منتصف الشاشة"),
-    BOTTOM("أسفل الشاشة")
+enum class WallpaperPositionMode(val labelAr: String) {
+    AUTO("تلقائي ذكي"),
+    MANUAL("يدوي حر")
 }
+
+enum class WallpaperAutoPreset(
+    val labelAr: String,
+    val homeY: Float,
+    val lockY: Float
+) {
+    SMART_AUTO_SAFE("تلقائي متوازن (Smart Auto-Safe)", 0.48f, 0.56f),
+    BELOW_TOP_WIDGET("أسفل الويدجت العلوي", 0.36f, 0.54f),
+    ABOVE_APP_DOCK("أعلى شريط التطبيقات", 0.64f, 0.68f),
+    ANTI_BURN_IN("تبديل تلقائي ذكي (Anti-Burn-in)", 0.48f, 0.56f)
+}
+
+enum class WallpaperCategoryFilter(val labelAr: String, val categoryIds: List<String>) {
+    ALL("جميع الأذكار", emptyList()),
+    MORNING_EVENING("الصباح والمساء", listOf("morning", "evening")),
+    QURANIC_DUAS("أدعية قرآنية ونبوية", listOf("quranic_duas", "prophetic_duas")),
+    SHORT_TASBIH("تسابيح قصيرة", listOf("tasbih")),
+    SLEEP_WAKING("النوم والاستيقاظ", listOf("sleep", "waking"))
+}
+
+data class WallpaperScreenProfile(
+    val useCustomPhoto: Boolean = false,
+    val imageUri: String = "",
+    val positionMode: WallpaperPositionMode = WallpaperPositionMode.AUTO,
+    val autoPreset: WallpaperAutoPreset = WallpaperAutoPreset.SMART_AUTO_SAFE,
+    val xPercent: Float = 0.50f,
+    val yPercent: Float = 0.48f,
+    val maxWidthPercent: Float = 0.88f,
+    val fontKey: String = "amiri",
+    val fontSizeSp: Float = 22f,
+    val textOpacity: Float = 0.94f,
+    val scrimOpacity: Float = 0.45f,
+    val showTashkeel: Boolean = true,
+    val showSource: Boolean = true,
+    val categoryFilter: WallpaperCategoryFilter = WallpaperCategoryFilter.ALL,
+    val cycleSeconds: Int = 60, // 0 = on every unlock / double-tap
+    val shuffleMode: Boolean = false
+)
 
 data class AzkareSettings(
     val fontKey: String = "amiri",
@@ -56,14 +93,11 @@ data class AzkareSettings(
     val manifestEtag: String = "",
     val lastSyncVersion: String = "1.0.0",
 
-    // Live Wallpaper Preferences
-    val wallpaperUseCustomPhoto: Boolean = false,
-    val wallpaperImageUri: String = "",
-    val wallpaperFontSizeSp: Float = 22f,
-    val wallpaperTextOpacity: Float = 0.94f,
-    val wallpaperAlignment: WallpaperVerticalAlignment = WallpaperVerticalAlignment.CENTER,
-    val wallpaperCycleSeconds: Int = 60,
-    val wallpaperShowSource: Boolean = true,
+    // Live Wallpaper Preferences (Independent Home Screen vs. Lock Screen)
+    val lockScreenSeparateEnabled: Boolean = false,
+    val wallpaperMultiPageEnabled: Boolean = true,
+    val homeWallpaper: WallpaperScreenProfile = WallpaperScreenProfile(yPercent = 0.48f),
+    val lockWallpaper: WallpaperScreenProfile = WallpaperScreenProfile(yPercent = 0.56f),
 
     // Reminders & Quiet Hours
     val periodicReminderEnabled: Boolean = false,
@@ -82,6 +116,30 @@ data class AzkareSettings(
 )
 
 class SettingsDataStore(private val context: Context) {
+
+    companion object {
+        const val WALLPAPER_STATE_PREFS = "azkare_wallpaper_state"
+        const val KEY_WALLPAPER_SETTINGS_PING = "settings_ping_ms"
+    }
+
+    private class ProfileKeys(prefix: String) {
+        val USE_PHOTO = booleanPreferencesKey("${prefix}_use_custom_photo")
+        val IMAGE_URI = stringPreferencesKey("${prefix}_image_uri")
+        val POS_MODE = stringPreferencesKey("${prefix}_position_mode")
+        val AUTO_PRESET = stringPreferencesKey("${prefix}_auto_preset")
+        val X_PERCENT = floatPreferencesKey("${prefix}_x_percent")
+        val Y_PERCENT = floatPreferencesKey("${prefix}_y_percent")
+        val MAX_WIDTH = floatPreferencesKey("${prefix}_max_width_percent")
+        val FONT_KEY = stringPreferencesKey("${prefix}_font_key")
+        val FONT_SIZE = floatPreferencesKey("${prefix}_font_size_sp")
+        val TEXT_OPACITY = floatPreferencesKey("${prefix}_text_opacity")
+        val SCRIM_OPACITY = floatPreferencesKey("${prefix}_scrim_opacity")
+        val SHOW_TASHKEEL = booleanPreferencesKey("${prefix}_show_tashkeel")
+        val SHOW_SOURCE = booleanPreferencesKey("${prefix}_show_source")
+        val CATEGORY_FILTER = stringPreferencesKey("${prefix}_category_filter")
+        val CYCLE_SEC = intPreferencesKey("${prefix}_cycle_seconds")
+        val SHUFFLE = booleanPreferencesKey("${prefix}_shuffle_mode")
+    }
 
     private object Keys {
         val FONT_KEY = stringPreferencesKey("font_key")
@@ -102,13 +160,19 @@ class SettingsDataStore(private val context: Context) {
         val MANIFEST_ETAG = stringPreferencesKey("manifest_etag")
         val LAST_SYNC_VERSION = stringPreferencesKey("last_sync_version")
 
-        val WALLPAPER_USE_PHOTO = booleanPreferencesKey("wallpaper_use_custom_photo")
-        val WALLPAPER_IMAGE_URI = stringPreferencesKey("wallpaper_image_uri")
-        val WALLPAPER_FONT_SIZE = floatPreferencesKey("wallpaper_font_size_sp")
-        val WALLPAPER_OPACITY = floatPreferencesKey("wallpaper_text_opacity")
-        val WALLPAPER_ALIGNMENT = stringPreferencesKey("wallpaper_alignment")
-        val WALLPAPER_CYCLE_SEC = intPreferencesKey("wallpaper_cycle_seconds")
-        val WALLPAPER_SHOW_SOURCE = booleanPreferencesKey("wallpaper_show_source")
+        val LOCK_SEPARATE_ENABLED = booleanPreferencesKey("wallpaper_lock_separate_enabled")
+        val MULTI_PAGE_ENABLED = booleanPreferencesKey("wallpaper_multi_page_enabled")
+
+        // Legacy fallback keys for smooth upgrade
+        val LEGACY_WP_USE_PHOTO = booleanPreferencesKey("wallpaper_use_custom_photo")
+        val LEGACY_WP_IMAGE_URI = stringPreferencesKey("wallpaper_image_uri")
+        val LEGACY_WP_FONT_SIZE = floatPreferencesKey("wallpaper_font_size_sp")
+        val LEGACY_WP_OPACITY = floatPreferencesKey("wallpaper_text_opacity")
+        val LEGACY_WP_CYCLE_SEC = intPreferencesKey("wallpaper_cycle_seconds")
+        val LEGACY_WP_SHOW_SOURCE = booleanPreferencesKey("wallpaper_show_source")
+
+        val HOME_WP = ProfileKeys("wp_home")
+        val LOCK_WP = ProfileKeys("wp_lock")
 
         val PERIODIC_ENABLED = booleanPreferencesKey("periodic_reminder_enabled")
         val PERIODIC_INTERVAL = intPreferencesKey("periodic_interval_minutes")
@@ -125,15 +189,113 @@ class SettingsDataStore(private val context: Context) {
         val QUIET_END = intPreferencesKey("quiet_end_minutes")
     }
 
+    private fun readProfile(
+        prefs: Preferences,
+        keys: ProfileKeys,
+        defaultY: Float,
+        fallbackPhoto: Boolean = false,
+        fallbackUri: String = "",
+        fallbackFontSize: Float = 22f,
+        fallbackOpacity: Float = 0.94f,
+        fallbackCycle: Int = 60,
+        fallbackSource: Boolean = true,
+        fallbackFontKey: String = "amiri",
+        fallbackTashkeel: Boolean = true
+    ): WallpaperScreenProfile {
+        return WallpaperScreenProfile(
+            useCustomPhoto = prefs[keys.USE_PHOTO] ?: fallbackPhoto,
+            imageUri = prefs[keys.IMAGE_URI] ?: fallbackUri,
+            positionMode = prefs[keys.POS_MODE]?.let {
+                runCatching { WallpaperPositionMode.valueOf(it) }.getOrNull()
+            } ?: WallpaperPositionMode.AUTO,
+            autoPreset = prefs[keys.AUTO_PRESET]?.let {
+                runCatching { WallpaperAutoPreset.valueOf(it) }.getOrNull()
+            } ?: WallpaperAutoPreset.SMART_AUTO_SAFE,
+            xPercent = (prefs[keys.X_PERCENT] ?: 0.50f).coerceIn(0.05f, 0.95f),
+            yPercent = (prefs[keys.Y_PERCENT] ?: defaultY).coerceIn(0.10f, 0.90f),
+            maxWidthPercent = (prefs[keys.MAX_WIDTH] ?: 0.88f).coerceIn(0.60f, 0.96f),
+            fontKey = prefs[keys.FONT_KEY] ?: fallbackFontKey,
+            fontSizeSp = (prefs[keys.FONT_SIZE] ?: fallbackFontSize).coerceIn(14f, 40f),
+            textOpacity = (prefs[keys.TEXT_OPACITY] ?: fallbackOpacity).coerceIn(0.35f, 1.0f),
+            scrimOpacity = (prefs[keys.SCRIM_OPACITY] ?: 0.45f).coerceIn(0.0f, 0.85f),
+            showTashkeel = prefs[keys.SHOW_TASHKEEL] ?: fallbackTashkeel,
+            showSource = prefs[keys.SHOW_SOURCE] ?: fallbackSource,
+            categoryFilter = prefs[keys.CATEGORY_FILTER]?.let {
+                runCatching { WallpaperCategoryFilter.valueOf(it) }.getOrNull()
+            } ?: WallpaperCategoryFilter.ALL,
+            cycleSeconds = prefs[keys.CYCLE_SEC] ?: fallbackCycle,
+            shuffleMode = prefs[keys.SHUFFLE] ?: false
+        )
+    }
+
+    private fun writeProfile(
+        prefs: androidx.datastore.preferences.core.MutablePreferences,
+        keys: ProfileKeys,
+        profile: WallpaperScreenProfile
+    ) {
+        prefs[keys.USE_PHOTO] = profile.useCustomPhoto
+        prefs[keys.IMAGE_URI] = profile.imageUri
+        prefs[keys.POS_MODE] = profile.positionMode.name
+        prefs[keys.AUTO_PRESET] = profile.autoPreset.name
+        prefs[keys.X_PERCENT] = profile.xPercent.coerceIn(0.05f, 0.95f)
+        prefs[keys.Y_PERCENT] = profile.yPercent.coerceIn(0.10f, 0.90f)
+        prefs[keys.MAX_WIDTH] = profile.maxWidthPercent.coerceIn(0.60f, 0.96f)
+        prefs[keys.FONT_KEY] = profile.fontKey
+        prefs[keys.FONT_SIZE] = profile.fontSizeSp.coerceIn(14f, 40f)
+        prefs[keys.TEXT_OPACITY] = profile.textOpacity.coerceIn(0.35f, 1.0f)
+        prefs[keys.SCRIM_OPACITY] = profile.scrimOpacity.coerceIn(0.0f, 0.85f)
+        prefs[keys.SHOW_TASHKEEL] = profile.showTashkeel
+        prefs[keys.SHOW_SOURCE] = profile.showSource
+        prefs[keys.CATEGORY_FILTER] = profile.categoryFilter.name
+        prefs[keys.CYCLE_SEC] = profile.cycleSeconds
+        prefs[keys.SHUFFLE] = profile.shuffleMode
+    }
+
     val settingsFlow: Flow<AzkareSettings> = context.dataStore.data.map { prefs ->
+        val appFontKey = prefs[Keys.FONT_KEY] ?: "amiri"
+        val appTashkeel = prefs[Keys.SHOW_TASHKEEL] ?: true
+        val legacyPhoto = prefs[Keys.LEGACY_WP_USE_PHOTO] ?: false
+        val legacyUri = prefs[Keys.LEGACY_WP_IMAGE_URI] ?: ""
+        val legacySize = (prefs[Keys.LEGACY_WP_FONT_SIZE] ?: 22f).coerceIn(14f, 40f)
+        val legacyOpacity = (prefs[Keys.LEGACY_WP_OPACITY] ?: 0.94f).coerceIn(0.35f, 1.0f)
+        val legacyCycle = prefs[Keys.LEGACY_WP_CYCLE_SEC] ?: 60
+        val legacySource = prefs[Keys.LEGACY_WP_SHOW_SOURCE] ?: true
+
+        val homeProfile = readProfile(
+            prefs = prefs,
+            keys = Keys.HOME_WP,
+            defaultY = 0.48f,
+            fallbackPhoto = legacyPhoto,
+            fallbackUri = legacyUri,
+            fallbackFontSize = legacySize,
+            fallbackOpacity = legacyOpacity,
+            fallbackCycle = legacyCycle,
+            fallbackSource = legacySource,
+            fallbackFontKey = appFontKey,
+            fallbackTashkeel = appTashkeel
+        )
+        val lockProfile = readProfile(
+            prefs = prefs,
+            keys = Keys.LOCK_WP,
+            defaultY = 0.56f,
+            fallbackPhoto = legacyPhoto,
+            fallbackUri = legacyUri,
+            fallbackFontSize = legacySize,
+            fallbackOpacity = legacyOpacity,
+            fallbackCycle = legacyCycle,
+            fallbackSource = legacySource,
+            fallbackFontKey = appFontKey,
+            fallbackTashkeel = appTashkeel
+        )
+
         AzkareSettings(
-            fontKey = prefs[Keys.FONT_KEY] ?: "amiri",
+            fontKey = appFontKey,
             customFontPath = prefs[Keys.CUSTOM_FONT_PATH] ?: "",
             customFontName = prefs[Keys.CUSTOM_FONT_NAME] ?: "",
             fontSizeSp = (prefs[Keys.FONT_SIZE_SP] ?: 24f).coerceIn(16f, 44f),
             lineSpacingMultiplier = (prefs[Keys.LINE_SPACING] ?: 1.65f).coerceIn(1.3f, 2.2f),
             cardPaddingDp = (prefs[Keys.CARD_PADDING_DP] ?: 20).coerceIn(12, 32),
-            showTashkeel = prefs[Keys.SHOW_TASHKEEL] ?: true,
+            showTashkeel = appTashkeel,
             showVirtueSource = prefs[Keys.SHOW_VIRTUE_SOURCE] ?: true,
             keepScreenOn = prefs[Keys.KEEP_SCREEN_ON] ?: true,
             autoAdvanceOnZero = prefs[Keys.AUTO_ADVANCE] ?: true,
@@ -149,15 +311,10 @@ class SettingsDataStore(private val context: Context) {
             manifestEtag = prefs[Keys.MANIFEST_ETAG] ?: "",
             lastSyncVersion = prefs[Keys.LAST_SYNC_VERSION] ?: "1.0.0",
 
-            wallpaperUseCustomPhoto = prefs[Keys.WALLPAPER_USE_PHOTO] ?: false,
-            wallpaperImageUri = prefs[Keys.WALLPAPER_IMAGE_URI] ?: "",
-            wallpaperFontSizeSp = (prefs[Keys.WALLPAPER_FONT_SIZE] ?: 22f).coerceIn(14f, 40f),
-            wallpaperTextOpacity = (prefs[Keys.WALLPAPER_OPACITY] ?: 0.94f).coerceIn(0.3f, 1.0f),
-            wallpaperAlignment = prefs[Keys.WALLPAPER_ALIGNMENT]?.let {
-                runCatching { WallpaperVerticalAlignment.valueOf(it) }.getOrNull()
-            } ?: WallpaperVerticalAlignment.CENTER,
-            wallpaperCycleSeconds = prefs[Keys.WALLPAPER_CYCLE_SEC] ?: 60,
-            wallpaperShowSource = prefs[Keys.WALLPAPER_SHOW_SOURCE] ?: true,
+            lockScreenSeparateEnabled = prefs[Keys.LOCK_SEPARATE_ENABLED] ?: false,
+            wallpaperMultiPageEnabled = prefs[Keys.MULTI_PAGE_ENABLED] ?: true,
+            homeWallpaper = homeProfile,
+            lockWallpaper = lockProfile,
 
             periodicReminderEnabled = prefs[Keys.PERIODIC_ENABLED] ?: false,
             periodicIntervalMinutes = prefs[Keys.PERIODIC_INTERVAL] ?: 60,
@@ -199,13 +356,10 @@ class SettingsDataStore(private val context: Context) {
             prefs[Keys.MANIFEST_ETAG] = updated.manifestEtag
             prefs[Keys.LAST_SYNC_VERSION] = updated.lastSyncVersion
 
-            prefs[Keys.WALLPAPER_USE_PHOTO] = updated.wallpaperUseCustomPhoto
-            prefs[Keys.WALLPAPER_IMAGE_URI] = updated.wallpaperImageUri
-            prefs[Keys.WALLPAPER_FONT_SIZE] = updated.wallpaperFontSizeSp
-            prefs[Keys.WALLPAPER_OPACITY] = updated.wallpaperTextOpacity
-            prefs[Keys.WALLPAPER_ALIGNMENT] = updated.wallpaperAlignment.name
-            prefs[Keys.WALLPAPER_CYCLE_SEC] = updated.wallpaperCycleSeconds
-            prefs[Keys.WALLPAPER_SHOW_SOURCE] = updated.wallpaperShowSource
+            prefs[Keys.LOCK_SEPARATE_ENABLED] = updated.lockScreenSeparateEnabled
+            prefs[Keys.MULTI_PAGE_ENABLED] = updated.wallpaperMultiPageEnabled
+            writeProfile(prefs, Keys.HOME_WP, updated.homeWallpaper)
+            writeProfile(prefs, Keys.LOCK_WP, updated.lockWallpaper)
 
             prefs[Keys.PERIODIC_ENABLED] = updated.periodicReminderEnabled
             prefs[Keys.PERIODIC_INTERVAL] = updated.periodicIntervalMinutes
@@ -221,6 +375,11 @@ class SettingsDataStore(private val context: Context) {
             prefs[Keys.QUIET_START] = updated.quietStartMinutes
             prefs[Keys.QUIET_END] = updated.quietEndMinutes
         }
+        // Ping SharedPreferences so any active WallpaperService.Engine reloads immediately
+        context.getSharedPreferences(WALLPAPER_STATE_PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putLong(KEY_WALLPAPER_SETTINGS_PING, System.currentTimeMillis())
+            .apply()
     }
 
     suspend fun updateInternalSyncMetadata(etag: String, version: String) {

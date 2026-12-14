@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Strictly centered inside 66dp safe zone (21..87) -->
+    <!-- Outer Satin Gold Crescent -->
+    <path android:pathData="M54,23 C69.5,23 81.5,34.5 82.8,49.5 C78.5,38.5 67.8,31 55.2,31 C40.5,31 29,42.5 29,56.5 C29,67.5 36.2,76.8 46.2,80.2 C32.8,77.6 23,66.2 23,52.5 C23,36.2 36.8,23 54,23 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="80"
+                android:endY="80"
+                android:startX="26"
+                android:startY="24"
+                android:type="linear">
+                <item android:color="#FFE6C86E" android:offset="0.0" />
+                <item android:color="#FFC9A84C" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Open-Mushaf Arch Base -->
+    <path android:pathData="M34,74.5 C40.5,70.5 47.2,70.5 54,75.2 C60.8,70.5 67.5,70.5 74,74.5 L74,79.2 C67.5,75.4 60.8,75.4 54,80.2 C47.2,75.4 40.5,75.4 34,79.2 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="74"
+                android:endY="79"
+                android:startX="34"
+                android:startY="72"
+                android:type="linear">
+                <item android:color="#FFE6C86E" android:offset="0.0" />
+                <item android:color="#FFC9A84C" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Stylized Arabic Calligraphic Monogram (ذ / أذكاري) -->
+    <!-- Jewel dot -->
+    <path android:pathData="M56.5,34.5 L60.5,38.5 L56.5,42.5 L52.5,38.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="60"
+                android:endY="42"
+                android:startX="53"
+                android:startY="35"
+                android:type="linear">
+                <item android:color="#FFE6C86E" android:offset="0.0" />
+                <item android:color="#FFC9A84C" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Graceful Thal calligraphic stroke -->
+    <path android:pathData="M51.5,44.5 C57.2,46.8 61.5,51.8 61.5,57.8 C61.5,64.2 56.2,69.2 48.2,69.2 C44.2,69.2 40.8,67.6 38.8,65.2 L41.8,61.6 C43.4,63.4 45.6,64.4 48.0,64.4 C53.0,64.4 56.4,61.4 56.4,57.4 C56.4,53.4 53.6,50.0 48.8,48.0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="62"
+                android:endY="69"
+                android:startX="40"
+                android:startY="44"
+                android:type="linear">
+                <item android:color="#FFE6C86E" android:offset="0.0" />
+                <item android:color="#FFC9A84C" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Alif vertical accent stroke -->
+    <path android:pathData="M67.2,42.5 L71.4,40.5 L71.4,66.5 L67.2,68.2 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="71"
+                android:endY="68"
+                android:startX="67"
+                android:startY="41"
+                android:type="linear">
+                <item android:color="#FFE6C86E" android:offset="0.0" />
+                <item android:color="#FFC9A84C" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>
